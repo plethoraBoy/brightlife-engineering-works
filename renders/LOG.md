@@ -40,3 +40,16 @@ Branch: `render-pipeline` (from `photoreal-blender-rebuild` @ d02d03a). Main unt
 - HDRI: Poly Haven CC0 `kloppenheim_06_puresky` (2k .hdr, 4,434,394 bytes) → `assets/hdri/kloppenheim_06_puresky.hdr`; wired via `--hdri` (TexEnvironment replaces Nishita sky in world; sun kept as matched directional).
 - Trees/cars: NO CC0 tree/car/people models sourced → omitted from this run's stills via `--omit-trees-cars` (script-authored placeholder trees/cars excluded). Logged in ASSETS.md. Street context retained (road/kerb/footpath/compound/gate/parking/streetlights/neighbours).
 - PARTIAL: environment is stills-only in this run; web GLB unchanged.
+
+## Stage 4 — Test renders
+- Command: blender (GPU/OPTIX, HDRI, --omit-trees-cars) `--render-test-views renders/test` → 1280×720 @64 samples, ~6s/still.
+- Contact sheet: `blender/make_contact_sheet.py` → `renders/test/contact-sheet.png` (3840×720).
+- Review: `renders/test/REVIEW.md` (ranked: far-ground flatness > empty plot (by spec) > flat neighbours > dull sky > shopfront framing > slab bands).
+- One fix pass: far-field scale/tint + HDRI world strength 0.38→0.6; re-rendered + rebuilt contact sheet.
+
+## Stage 5 — Final stills
+- 3840×2160, 384 samples, 16-bit PNG, OPTIX GPU. Times: 01 low-angle hero 108.2s, 02 three-quarter 100.5s, 03 balcony close-up 130.6s, 04 exploded colour-coded 94.2s, 05 dusk 89.6s.
+- Blender 4.5 API fix applied once: `image_settings.file_format` (was `.format`).
+- Each still has beside it `final_0N.blend` in `renders/final/` (PNG + blend gitignored as heavy binaries; present on disk).
+- 2400px WebP copies in `renders/web/` (0.22–0.34MB each) via `blender/to_webp.py`, committed.
+- Visual check (WebP copies): 01/03 convincing photographic detail (glass balustrades, sky reflections, sign band); 04 exploded floors separated with red sprinkler runs, cyan AC units, blue downpipes visible; 05 warm dusk with long shadows. Known weakness carried from Stage 4: flat far ground + blank neighbour side walls in wide views.

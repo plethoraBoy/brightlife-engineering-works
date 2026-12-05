@@ -1,4 +1,4 @@
-"""Brightlife illustrative building — Blender (Cycles-visually-checked) source.
+﻿"""Brightlife illustrative building — Blender (Cycles-visually-checked) source.
 
 Builds a 16m x 11m, ground + 5 upper floors + roof + basement model aligned
 to the web grid (floor height 3.2, floors as named empties floor_0..floor_5,
@@ -1066,6 +1066,100 @@ if TEST_DIR:
         scene.render.resolution_y,
         cam_data.lens,
     ) = _sv[0], _sv[1], _sv[2], _sv[3]
+    cam.location = _sv[4]
+    cam.rotation_euler = _sv[5]
+
+FINALS_DIR = opt("--render-finals", "")
+if FINALS_DIR:
+    import time as _time2
+
+    os.makedirs(FINALS_DIR, exist_ok=True)
+    apply_evening(False)
+    _sv = (
+        scene.cycles.samples,
+        scene.render.resolution_x,
+        scene.render.resolution_y,
+        cam_data.lens,
+        cam.location.copy(),
+        cam.rotation_euler.copy(),
+        scene.render.image_settings.file_format,
+        scene.render.image_settings.color_depth,
+    )
+    scene.cycles.samples = 384
+    scene.render.resolution_x = 3840
+    scene.render.resolution_y = 2160
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_depth = "16"
+
+    def _final(name, blend_name, loc, target, lens):
+        cam_data.lens = lens
+        cam.location = loc
+        cam.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        scene.render.filepath = os.path.join(FINALS_DIR, name)
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(FINALS_DIR, blend_name))
+        _t0 = _time2.time()
+        bpy.ops.render.render(write_still=True)
+        print(f"RENDERED {scene.render.filepath} TIME_S {_time2.time() - _t0:.1f}")
+
+    _final("01_lowangle_hero.png", "final_01.blend", (-15, -19, 2.4), (0, 0, 10.0), 30)
+    _final("02_threequarter_street.png", "final_02.blend", (-34, -44, 20), (0, 0, 9.0), 46)
+    _final("03_balcony_closeup.png", "final_03.blend", (-7.5, -10.5, 2 * FLOOR_H + 1.9), (2.8, -5.4, 2 * FLOOR_H + 1.5), 50)
+
+    # 04 exploded cutaway with colour-coded systems
+    _empties = {}
+    for _i in range(FLOORS):
+        _e = bpy.data.objects.get(f"floor_{_i}")
+        if _e:
+            _empties[_e.name] = _e.location.copy()
+            _e.location.z += _i * 2.45
+    _roof_e = bpy.data.objects.get("roof")
+    if _roof_e:
+        _empties[_roof_e.name] = _roof_e.location.copy()
+        _roof_e.location.z += FLOORS * 2.45
+    _code_mats = {
+        "electrical": flat_mat("CodeElectrical", (0.55, 0.25, 0.02), emission=(1.0, 0.45, 0.08), emission_strength=1.1),
+        "fire": flat_mat("CodeFire", (0.5, 0.05, 0.03), emission=(1.0, 0.15, 0.1), emission_strength=1.1),
+        "hvac": flat_mat("CodeHVAC", (0.02, 0.3, 0.4), emission=(0.1, 0.65, 0.9), emission_strength=1.1),
+        "plumbing": flat_mat("CodePlumbing", (0.03, 0.15, 0.5), emission=(0.15, 0.4, 1.0), emission_strength=1.1),
+    }
+    _code_prefixes = [
+        (("db", "mcb", "busbar", "mainpanel", "inverter", "battery", "copperstrip", "battterm"), "electrical"),
+        (("firepanel", "mcp", "smoke", "sprinkler"), "fire"),
+        (("ahu", "chiller", "acout", "acfan"), "hvac"),
+        (("tank", "pump", "downpipe", "ugdrain", "ugconduit", "ugtank"), "plumbing"),
+    ]
+    _orig_mats = {}
+    for _o in bpy.data.objects:
+        if _o.type != "MESH":
+            continue
+        for _pfxs, _sys in _code_prefixes:
+            if any(_o.name.startswith(p) for p in _pfxs):
+                _orig_mats[_o.name] = list(_o.data.materials)
+                _o.data.materials.clear()
+                _o.data.materials.append(_code_mats[_sys])
+                break
+    _final("04_exploded_cutaway.png", "final_04.blend", (-40, -50, 27), (0, 0, 13.0), 42)
+    for _o in bpy.data.objects:
+        if _o.name in _orig_mats and _o.type == "MESH":
+            _o.data.materials.clear()
+            for _m in _orig_mats[_o.name]:
+                _o.data.materials.append(_m)
+    for _nm, _loc in _empties.items():
+        bpy.data.objects[_nm].location = _loc
+
+    # 05 dusk version of 02
+    apply_evening(True)
+    _final("05_dusk_threequarter.png", "final_05.blend", (-34, -44, 20), (0, 0, 9.0), 46)
+    apply_evening(False)
+
+    (
+        scene.cycles.samples,
+        scene.render.resolution_x,
+        scene.render.resolution_y,
+        cam_data.lens,
+        scene.render.image_settings.file_format,
+        scene.render.image_settings.color_depth,
+    ) = _sv[0], _sv[1], _sv[2], _sv[3], _sv[6], _sv[7]
     cam.location = _sv[4]
     cam.rotation_euler = _sv[5]
 
