@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Billboard, Instance, Instances } from "@react-three/drei";
 import * as THREE from "three";
@@ -32,6 +32,122 @@ const COLORS = {
 
 export type SelectHandler = (id: SystemId) => void;
 
+export type BuildingMode =
+  | "complete"
+  | "architectural"
+  | "structural"
+  | "electrical"
+  | "security"
+  | "network"
+  | "fire"
+  | "automation"
+  | "mep"
+  | "underground"
+  | "wireframe"
+  | "transparent"
+  | "xray"
+  | "cutaway"
+  | "exploded";
+
+const MODE_SYSTEM: Partial<Record<BuildingMode, SystemId>> = {
+  electrical: "electrical",
+  security: "security",
+  network: "network",
+  fire: "fire",
+  automation: "automation",
+  mep: "mep",
+  underground: "mep",
+};
+
+/** Conceptual connection routes shown when a system is isolated (illustrative). */
+const TRACES: Record<SystemId, [number, number, number][]> = {
+  electrical: [
+    [-6.5, 0.8, -3],
+    [-6.5, 3.2, -3],
+    [-4.5, 3.4, -0.5],
+    [-1, 6.6, 1.5],
+    [2, 9.8, 2],
+  ],
+  security: [
+    [7.2, 4.6, 5],
+    [5.4, 2.2, -1],
+    [5.4, 1.7, -2.9],
+    [3.2, 2.1, -2.8],
+  ],
+  network: [
+    [5.4, 1.9, -2.9],
+    [2.5, 3.1, -2],
+    [-1, 3.1, 0.5],
+    [-3.5, 1.4, 2.5],
+  ],
+  fire: [
+    [0, 9.6, 1.2],
+    [0, 7.2, 3],
+    [1.5, 4.2, 3.4],
+    [1.2, 2.2, 3.8],
+  ],
+  automation: [
+    [-2.9, 7.4, 0.5],
+    [0.5, 5.2, 2.5],
+    [1.2, 4.4, 3.8],
+    [3, 5.4, 2.5],
+  ],
+  mep: [
+    [5.1, 20.4, 2.7],
+    [5.9, 16, -3.5],
+    [5.9, 9, -3.5],
+    [3, 6.8, -1],
+  ],
+};
+
+function TraceSegment({
+  a,
+  b,
+  color,
+}: {
+  a: [number, number, number];
+  b: [number, number, number];
+  color: string;
+}) {
+  const { mid, len, quat } = useMemo(() => {
+    const va = new THREE.Vector3(...a);
+    const vb = new THREE.Vector3(...b);
+    const dir = vb.clone().sub(va);
+    const len = dir.length();
+    const quat = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      dir.clone().normalize(),
+    );
+    return { mid: va.clone().add(vb).multiplyScalar(0.5), len, quat };
+  }, [a, b]);
+  return (
+    <group position={mid} quaternion={quat}>
+      <mesh>
+        <cylinderGeometry args={[0.045, 0.045, len, 8]} />
+        <meshBasicMaterial color={color} transparent opacity={0.85} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+function TracePath({ systemId }: { systemId: SystemId }) {
+  const points = TRACES[systemId];
+  const color = systemColor[systemId];
+  return (
+    <group>
+      {points.slice(0, -1).map((point, i) => (
+        <TraceSegment key={i} a={point} b={points[i + 1]} color={color} />
+      ))}
+      {points.map((point, i) => (
+        <mesh key={`j${i}`} position={point}>
+          <sphereGeometry args={[0.11, 12, 12]} />
+          <meshBasicMaterial color={color} toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 const systemColor = Object.fromEntries(systems.map((s) => [s.id, s.color])) as Record<
   SystemId,
   string
@@ -47,6 +163,7 @@ interface FloorProps {
   focusedFloor: number | null;
   exploded: boolean;
   quality: "low" | "high";
+  mode: BuildingMode;
 }
 
 function Floor({
@@ -55,9 +172,11 @@ function Floor({
   focusedFloor,
   exploded,
   quality,
+  mode,
 }: FloorProps) {
   const group = useRef<THREE.Group>(null!);
   const glass = useRef<THREE.MeshStandardMaterial>(null!);
+  const slabMat = useRef<THREE.MeshStandardMaterial>(null!);
   const baseY = index * FLOOR_HEIGHT;
 
   useFrame((_, dt) => {
@@ -69,9 +188,17 @@ function Floor({
     const target = baseY + index * 2.45 * amount;
     group.current.position.y = damp(group.current.position.y, target, 3.5, dt);
     if (glass.current) {
-      const targetOpacity =
-        0.34 - smoothstep(sceneState.progress, 0.1, 0.3) * 0.24;
+      let targetOpacity = 0.34 - smoothstep(sceneState.progress, 0.1, 0.3) * 0.24;
+      if (mode === "xray") targetOpacity = 0.05;
+      else if (mode === "transparent") targetOpacity = 0.08;
+      else if (mode === "cutaway") targetOpacity = 0.03;
+      else if (mode === "wireframe") targetOpacity = 0.12;
       glass.current.opacity = damp(glass.current.opacity, targetOpacity, 2.4, dt);
+    }
+    if (slabMat.current) {
+      const faded = mode === "structural" || mode === "xray";
+      const targetOpacity = faded ? 0.35 : 1;
+      slabMat.current.opacity = damp(slabMat.current.opacity, targetOpacity, 2.4, dt);
     }
   });
 
@@ -117,7 +244,7 @@ function Floor({
       {/* slab & edge */}
       <mesh position={[0, -0.11, 0]} receiveShadow castShadow={quality === "high"}>
         <boxGeometry args={[BUILDING_WIDTH, 0.22, BUILDING_DEPTH]} />
-        <meshStandardMaterial color={COLORS.slab} roughness={0.92} />
+        <meshStandardMaterial ref={slabMat} color={COLORS.slab} roughness={0.92} transparent />
       </mesh>
       <mesh position={[0, 0.18, 5.5]}>
         <boxGeometry args={[BUILDING_WIDTH, 0.4, 0.16]} />
@@ -1040,6 +1167,40 @@ function Roof({ exploded, focusedFloor, quality }: { exploded: boolean; focusedF
         </mesh>
       </group>
 
+      {/* solar array */}
+      <group position={[4.3, 0.55, -3.7]}>
+        {[0, 1, 2, 3].map((i) => (
+          <group key={i} position={[i * 1.75 - 2.6, 0.35, 0]} rotation={[-0.32, 0, 0]}>
+            <mesh castShadow={quality === "high"}>
+              <boxGeometry args={[1.55, 0.06, 1.9]} />
+              <meshStandardMaterial color="#2c3e55" metalness={0.6} roughness={0.32} />
+            </mesh>
+            <mesh position={[0, 0.045, 0]}>
+              <boxGeometry args={[1.45, 0.02, 0.04]} />
+              <meshStandardMaterial color="#8ea6bd" metalness={0.7} roughness={0.3} />
+            </mesh>
+          </group>
+        ))}
+        {[-2.6, 2.6].map((x) => (
+          <mesh key={x} position={[x + 0.9, 0.1, 0]}>
+            <boxGeometry args={[0.1, 0.55, 1.7]} />
+            <meshStandardMaterial color="#6d7473" metalness={0.6} roughness={0.4} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* lightning arrester */}
+      <group position={[7.3, 0.2, -4.6]}>
+        <mesh position={[0, 1.5, 0]}>
+          <cylinderGeometry args={[0.03, 0.045, 2.6, 8]} />
+          <meshStandardMaterial color="#8a8f8a" metalness={0.75} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 2.85, 0]}>
+          <sphereGeometry args={[0.09, 12, 12]} />
+          <meshStandardMaterial color="#c09a5c" metalness={0.85} roughness={0.25} />
+        </mesh>
+      </group>
+
       {/* lift overrun */}
       <mesh position={[-4.9, 1.25, -2.2]} castShadow={quality === "high"}>
         <boxGeometry args={[3.0, 2.5, 2.6]} />
@@ -1170,17 +1331,24 @@ function Tree({ position, scale = 1 }: { position: [number, number, number]; sca
   );
 }
 
-function Site({ quality }: { quality: "low" | "high" }) {
+function Site({
+  quality,
+  faded,
+}: {
+  quality: "low" | "high";
+  faded: boolean;
+}) {
+  const groundOpacity = faded ? 0.16 : 1;
   return (
     <group>
       <mesh position={[0, -0.51, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[80, 72]} />
-        <meshStandardMaterial color={COLORS.ground} roughness={1} />
+        <meshStandardMaterial color={COLORS.ground} roughness={1} transparent opacity={groundOpacity} depthWrite={!faded} />
       </mesh>
 
       <mesh position={[0, -0.2, 1.2]} receiveShadow>
         <boxGeometry args={[25, 0.4, 21]} />
-        <meshStandardMaterial color="#ddd7ca" roughness={0.95} />
+        <meshStandardMaterial color="#ddd7ca" roughness={0.95} transparent opacity={faded ? 0.25 : 1} depthWrite={!faded} />
       </mesh>
 
       {/* entrance steps */}
@@ -1261,29 +1429,162 @@ function Site({ quality }: { quality: "low" | "high" }) {
 /*  Assembly                                                           */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/*  Basement & foundations                                              */
+/* ------------------------------------------------------------------ */
+
+function Basement({
+  visible,
+  exploded,
+  quality,
+}: {
+  visible: boolean;
+  exploded: boolean;
+  quality: "low" | "high";
+}) {
+  const group = useRef<THREE.Group>(null!);
+  useFrame((_, dt) => {
+    if (!group.current) return;
+    const target = exploded ? -3.4 : -0.35;
+    group.current.position.y = damp(group.current.position.y, target, 3.2, dt);
+  });
+
+  const footings = useMemo(() => {
+    const list: [number, number][] = [];
+    for (const x of [-7.4, -3.7, 0, 3.7, 7.4]) {
+      for (const z of [-4.9, 0, 4.9]) list.push([x, z]);
+    }
+    return list;
+  }, []);
+
+  return (
+    <group ref={group} position={[0, -0.35, 0]} visible={visible}>
+      {/* raft */}
+      <mesh position={[0, -0.25, 0]} receiveShadow>
+        <boxGeometry args={[BUILDING_WIDTH + 1, 0.35, BUILDING_DEPTH + 1]} />
+        <meshStandardMaterial color="#c4bda9" roughness={0.95} />
+      </mesh>
+      {/* footings under columns */}
+      {footings.map(([x, z], i) => (
+        <mesh key={i} position={[x, -1.05, z]} castShadow={quality === "high"}>
+          <boxGeometry args={[1.3, 1.3, 1.3]} />
+          <meshStandardMaterial color="#b7b09e" roughness={0.95} />
+        </mesh>
+      ))}
+      {/* underground water tank */}
+      <group position={[5, -1.15, -2]}>
+        <mesh castShadow={quality === "high"}>
+          <cylinderGeometry args={[1.7, 1.7, 1.9, 28]} />
+          <meshStandardMaterial color="#b9c4c2" metalness={0.3} roughness={0.55} />
+        </mesh>
+        <mesh position={[0, 1.0, 0]}>
+          <cylinderGeometry args={[1.74, 1.74, 0.1, 28]} />
+          <meshStandardMaterial color="#93a5a1" metalness={0.35} roughness={0.5} />
+        </mesh>
+      </group>
+      {/* pump set */}
+      <group position={[-4.2, -0.95, -2]}>
+        <mesh castShadow={quality === "high"}>
+          <boxGeometry args={[1.5, 0.7, 0.9]} />
+          <meshStandardMaterial color="#5f7378" metalness={0.5} roughness={0.45} />
+        </mesh>
+        <mesh position={[0.45, 0.55, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.3, 0.3, 0.9, 20]} />
+          <meshStandardMaterial color="#7d8f96" metalness={0.55} roughness={0.4} />
+        </mesh>
+        <mesh position={[-0.55, 0.62, 0]}>
+          <cylinderGeometry args={[0.12, 0.12, 0.7, 14]} />
+          <meshStandardMaterial color="#a8b4b8" metalness={0.6} roughness={0.35} />
+        </mesh>
+      </group>
+      {/* earthing pit */}
+      <group position={[-6.6, -0.9, 3.2]}>
+        <mesh>
+          <boxGeometry args={[1.1, 0.14, 1.1]} />
+          <meshStandardMaterial color="#8a7a5f" roughness={0.7} metalness={0.5} />
+        </mesh>
+        <mesh position={[0, -0.5, 0]}>
+          <cylinderGeometry args={[0.05, 0.05, 1.3, 10]} />
+          <meshStandardMaterial color="#b07a3e" metalness={0.8} roughness={0.3} />
+        </mesh>
+      </group>
+      {/* underground conduit & drainage runs */}
+      <mesh position={[-2, -0.55, 4.2]}>
+        <boxGeometry args={[9, 0.12, 0.3]} />
+        <meshStandardMaterial color="#7a8287" metalness={0.4} roughness={0.5} />
+      </mesh>
+      <mesh position={[2, -0.62, -4]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.16, 0.16, 12, 14]} />
+        <meshStandardMaterial color="#6e7f85" metalness={0.35} roughness={0.55} />
+      </mesh>
+      <mesh position={[-6.8, -0.55, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.08, 0.08, 5, 10]} />
+        <meshStandardMaterial color="#b07a3e" metalness={0.7} roughness={0.35} />
+      </mesh>
+    </group>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Assembly                                                           */
+/* ------------------------------------------------------------------ */
+
 interface BuildingProps {
   active: SystemId | null;
   focusedFloor: number | null;
   exploded: boolean;
   quality: "low" | "high";
   onSelect: SelectHandler;
+  mode?: BuildingMode;
 }
 
-export function Building({ active, focusedFloor, exploded, quality, onSelect }: BuildingProps) {
+export function Building({
+  active,
+  focusedFloor,
+  exploded,
+  quality,
+  onSelect,
+  mode = "complete",
+}: BuildingProps) {
+  const root = useRef<THREE.Group>(null!);
+  const effectiveActive = MODE_SYSTEM[mode] ?? active;
+  const explodedEff = exploded || mode === "exploded";
+  const showBasement = mode === "underground" || explodedEff;
+  const groundFaded = mode === "underground" || mode === "xray";
+
+  useEffect(() => {
+    const group = root.current;
+    if (!group) return;
+    group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const material of materials) {
+          if (material instanceof THREE.MeshStandardMaterial) {
+            material.wireframe = mode === "wireframe";
+            material.needsUpdate = true;
+          }
+        }
+      }
+    });
+  }, [mode, explodedEff]);
+
   return (
-    <group>
-      <Site quality={quality} />
+    <group ref={root}>
+      <Site quality={quality} faded={groundFaded} />
+      <Basement visible={showBasement} exploded={explodedEff} quality={quality} />
       {Array.from({ length: FLOOR_COUNT }, (_, i) => (
         <Floor
           key={i}
           index={i}
-          active={active}
+          active={effectiveActive}
           focusedFloor={focusedFloor}
-          exploded={exploded}
+          exploded={explodedEff}
           quality={quality}
+          mode={mode}
         />
       ))}
-      <Roof exploded={exploded} focusedFloor={focusedFloor} quality={quality} />
+      <Roof exploded={explodedEff} focusedFloor={focusedFloor} quality={quality} />
+      {effectiveActive && mode !== "wireframe" && <TracePath systemId={effectiveActive} />}
 
       <Hotspot systemId="electrical" position={[-6.7, 5.2, -4.3]} visible={focusedFloor === null} onSelect={onSelect} />
       <Hotspot systemId="security" position={[7.78, 4.9, 5.15]} visible={focusedFloor === null} onSelect={onSelect} />

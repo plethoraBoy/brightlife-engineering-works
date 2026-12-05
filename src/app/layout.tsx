@@ -27,7 +27,36 @@ const mono = IBM_Plex_Mono({
 });
 
 const siteUrl = "https://brightlife-engineering-works.vercel.app";
-const title = "BrightLife Engineering Works — Building systems, engineered as one";
+const title = "BrightLife Engineering Works — Systems, live on site | Chennai";
+
+const localBusinessJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  name: "Brightlife Engineering Works",
+  url: siteUrl,
+  foundingDate: "2018",
+  telephone: "+91 78454 16478",
+  email: "brightlifeengineering@gmail.com",
+  slogan: "Systems, live on site.",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "5/3 Market Farm, Corporation Colony 2nd St, New Washermenpet, Tondiarpet",
+    addressLocality: "Chennai",
+    addressRegion: "Tamil Nadu",
+    postalCode: "600081",
+    addressCountry: "IN",
+  },
+  areaServed: [
+    "Kolathur",
+    "Perangalathur",
+    "New Washermenpet",
+    "Tondiarpet",
+    "Ambattur",
+    "Royapuram",
+    "MKB Nagar",
+  ],
+  sameAs: ["https://www.instagram.com/brightlife_engineering_works/"],
+};
 const description =
   "BrightLife Engineering Works designs, installs and maintains electrical, CCTV, access control, networking, automation, fire safety and MEP systems across Chennai.";
 
@@ -86,6 +115,10 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <a className="skip-link" href="#main">
           Skip to content
         </a>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
+        />
         <SiteNav />
         {children}
         <SiteFooter />

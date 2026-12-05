@@ -555,29 +555,85 @@ const TARGET_Y: Record<SystemId, number> = {
   mep: 0.85,
 };
 
-function SpecimenCamera({ active, reduced }: { active: SystemId; reduced: boolean }) {
+export interface SpecimenApi {
+  zoom: (factor: number) => void;
+  reset: () => void;
+}
+
+function SpecimenCamera({
+  active,
+  reduced,
+  autoRotate,
+  apiRef,
+}: {
+  active: SystemId;
+  reduced: boolean;
+  autoRotate: boolean;
+  apiRef?: { current: SpecimenApi | null };
+}) {
   const { camera, gl, size } = useThree();
   const mobile = size.width < 700;
-  const view = useRef({ theta: 0.62, phi: 1.18, radius: mobile ? 5.2 : 4.1 });
-  const goal = useRef({ theta: 0.62, phi: 1.18, radius: mobile ? 5.2 : 4.1 });
-  const drag = useRef({ on: false, x: 0, y: 0 });
+  const defaultRadius = mobile ? 5.2 : 4.1;
+  const view = useRef({ theta: 0.62, phi: 1.18, radius: defaultRadius });
+  const goal = useRef({ theta: 0.62, phi: 1.18, radius: defaultRadius });
+  const pan = useRef({ x: 0, y: 0 });
+  const drag = useRef<{ on: boolean; mode: "rotate" | "pan"; x: number; y: number }>({
+    on: false,
+    mode: "rotate",
+    x: 0,
+    y: 0,
+  });
   const last = useRef(0);
 
   useEffect(() => {
-    goal.current.theta = 0.62;
+    goal.current = { theta: 0.62, phi: 1.18, radius: defaultRadius };
+    pan.current = { x: 0, y: 0 };
     last.current = Date.now();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
+
+  useEffect(() => {
+    if (!apiRef) return;
+    apiRef.current = {
+      zoom: (factor: number) => {
+        goal.current.radius = clamp(goal.current.radius * factor, 2.2, 9.5);
+        last.current = Date.now();
+      },
+      reset: () => {
+        goal.current = { theta: 0.62, phi: 1.18, radius: defaultRadius };
+        pan.current = { x: 0, y: 0 };
+        last.current = Date.now();
+      },
+    };
+    return () => {
+      apiRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiRef]);
 
   useEffect(() => {
     const el = gl.domElement;
     const down = (event: PointerEvent) => {
-      drag.current = { on: true, x: event.clientX, y: event.clientY };
+      drag.current = {
+        on: true,
+        mode: event.shiftKey || (event.buttons & 2) !== 0 ? "pan" : "rotate",
+        x: event.clientX,
+        y: event.clientY,
+      };
       last.current = Date.now();
     };
     const move = (event: PointerEvent) => {
       if (!drag.current.on) return;
       const dx = event.clientX - drag.current.x;
       const dy = event.clientY - drag.current.y;
+      if (drag.current.mode === "pan") {
+        pan.current.x = clamp(pan.current.x + dx * 0.004, -1.4, 1.4);
+        pan.current.y = clamp(pan.current.y - dy * 0.004, -1.1, 1.4);
+        drag.current.x = event.clientX;
+        drag.current.y = event.clientY;
+        last.current = Date.now();
+        return;
+      }
       if (event.pointerType !== "mouse" && Math.abs(dy) > Math.abs(dx) * 1.5) {
         drag.current.x = event.clientX;
         drag.current.y = event.clientY;
@@ -593,18 +649,29 @@ function SpecimenCamera({ active, reduced }: { active: SystemId; reduced: boolea
       drag.current.on = false;
       last.current = Date.now();
     };
+    const wheel = (event: WheelEvent) => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      event.preventDefault();
+      goal.current.radius = clamp(goal.current.radius * (1 + event.deltaY * 0.0015), 2.2, 9.5);
+      last.current = Date.now();
+    };
+    const context = (event: Event) => event.preventDefault();
     el.addEventListener("pointerdown", down);
+    el.addEventListener("wheel", wheel, { passive: false });
+    el.addEventListener("contextmenu", context);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     return () => {
       el.removeEventListener("pointerdown", down);
+      el.removeEventListener("wheel", wheel);
+      el.removeEventListener("contextmenu", context);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
     };
   }, [gl]);
 
   useFrame((_, dt) => {
-    if (!reduced && !drag.current.on && Date.now() - last.current > 4200) {
+    if (autoRotate && !reduced && !drag.current.on && Date.now() - last.current > 4200) {
       goal.current.theta += dt * 0.16;
     }
     const cur = view.current;
@@ -614,11 +681,11 @@ function SpecimenCamera({ active, reduced }: { active: SystemId; reduced: boolea
     const ty = TARGET_Y[active];
     const sinPhi = Math.sin(cur.phi);
     camera.position.set(
-      cur.radius * sinPhi * Math.sin(cur.theta),
-      ty + cur.radius * Math.cos(cur.phi),
+      pan.current.x + cur.radius * sinPhi * Math.sin(cur.theta),
+      ty + pan.current.y + cur.radius * Math.cos(cur.phi),
       cur.radius * sinPhi * Math.cos(cur.theta),
     );
-    camera.lookAt(0, ty, 0);
+    camera.lookAt(pan.current.x, ty + pan.current.y, 0);
   });
 
   return null;
@@ -628,7 +695,21 @@ function SpecimenCamera({ active, reduced }: { active: SystemId; reduced: boolea
 /*  Stage                                                             */
 /* ------------------------------------------------------------------ */
 
-function Stage({ active, exploded, reduced, quality }: { active: SystemId; exploded: boolean; reduced: boolean; quality: Quality }) {
+function Stage({
+  active,
+  exploded,
+  reduced,
+  quality,
+  autoRotate,
+  apiRef,
+}: {
+  active: SystemId;
+  exploded: boolean;
+  reduced: boolean;
+  quality: Quality;
+  autoRotate: boolean;
+  apiRef?: { current: SpecimenApi | null };
+}) {
   return (
     <>
       <fog attach="fog" args={["#f2efe8", 12, 28]} />
@@ -669,7 +750,7 @@ function Stage({ active, exploded, reduced, quality }: { active: SystemId; explo
       </mesh>
 
       <SpecimenModel id={active} exploded={exploded} />
-      <SpecimenCamera active={active} reduced={reduced} />
+      <SpecimenCamera active={active} reduced={reduced} autoRotate={autoRotate} apiRef={apiRef} />
     </>
   );
 }
@@ -680,10 +761,21 @@ interface SpecimenSceneProps {
   reduced: boolean;
   quality: Quality;
   paused: boolean;
+  autoRotate?: boolean;
+  apiRef?: { current: SpecimenApi | null };
   onReady: () => void;
 }
 
-export default function SpecimenScene({ active, exploded, reduced, quality, paused, onReady }: SpecimenSceneProps) {
+export default function SpecimenScene({
+  active,
+  exploded,
+  reduced,
+  quality,
+  paused,
+  autoRotate = true,
+  apiRef,
+  onReady,
+}: SpecimenSceneProps) {
   useEffect(() => {
     const timer = window.setTimeout(onReady, 60);
     return () => window.clearTimeout(timer);
@@ -705,11 +797,11 @@ export default function SpecimenScene({ active, exploded, reduced, quality, paus
         el.style.touchAction = "pan-y";
         el.tabIndex = 0;
         el.setAttribute("role", "img");
-        el.setAttribute("aria-label", "Interactive 3D specimen. Drag to rotate.");
+        el.setAttribute("aria-label", "Interactive 3D specimen. Drag to rotate, shift-drag to pan, control plus scroll to zoom.");
       }}
       style={{ position: "absolute", inset: 0 }}
     >
-      <Stage active={active} exploded={exploded} reduced={reduced} quality={quality} />
+      <Stage active={active} exploded={exploded} reduced={reduced} quality={quality} autoRotate={autoRotate} apiRef={apiRef} />
     </Canvas>
   );
 }

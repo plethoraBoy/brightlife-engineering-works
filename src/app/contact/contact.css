@@ -214,7 +214,8 @@
 }
 
 .contact-field input,
-.contact-field textarea {
+.contact-field textarea,
+.contact-field select {
   width: 100%;
   border: 0;
   background: transparent;
@@ -223,6 +224,68 @@
   line-height: 1.5;
   outline: none;
   resize: vertical;
+  color: inherit;
+  font-family: inherit;
+}
+
+.contact-field select {
+  cursor: pointer;
+  min-height: 40px;
+}
+
+.contact-field__label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 0.5rem;
+}
+
+.contact-method {
+  display: flex;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+}
+
+.contact-method__option {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.95rem !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-family: var(--font-sans) !important;
+  color: var(--ink) !important;
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.contact-method__option input {
+  width: 18px !important;
+  height: 18px;
+  accent-color: var(--oxide-deep);
+}
+
+.contact-field__error {
+  margin-top: 0.45rem;
+  font-size: 0.85rem;
+  color: #8f2f1f;
+}
+
+.contact-field__hint {
+  margin-top: 0.4rem;
+  font-size: 0.62rem;
+  color: var(--ink-soft);
+}
+
+.contact-field--honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 
 .contact-field textarea {

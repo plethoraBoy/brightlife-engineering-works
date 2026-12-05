@@ -3,22 +3,63 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { contact, social } from "@/lib/content";
+import { contact, serviceCatalogue, serviceAreas, social } from "@/lib/content";
 import "./contact.css";
 
 const MESSAGE_LIMIT = 600;
 
+const PROJECT_TYPES = ["Residential", "Commercial", "Hotel", "Office", "Retrofit / upgrade", "Other"];
+
+type FormErrors = Partial<Record<"name" | "phone" | "email" | "projectType" | "service" | "location" | "message", string>>;
+
 export default function ContactPage() {
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [projectType, setProjectType] = useState("");
+  const [service, setService] = useState("");
+  const [location, setLocation] = useState("");
+  const [contactMethod, setContactMethod] = useState("Phone");
   const [message, setMessage] = useState("");
+  const [honeypot, setHoneypot] = useState("");
+  const [errors, setErrors] = useState<FormErrors>({});
   const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (honeypot) return;
 
-    const subject = `Website enquiry — ${name}`;
-    const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
+    const next: FormErrors = {};
+    if (name.trim().length < 2) next.name = "Please enter your name.";
+    const digits = phone.replace(/[^\d+]/g, "");
+    if (digits.replace("+", "").length < 10 || digits.replace("+", "").length > 13) {
+      next.phone = "Please enter a reachable phone number (10–13 digits, country code optional).";
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      next.email = "Please enter a valid email address.";
+    }
+    if (!projectType) next.projectType = "Choose a project type.";
+    if (!service) next.service = "Choose the service you need.";
+    if (!location.trim()) next.location = "Tell us the site location / area.";
+    if (message.trim().length < 10) next.message = "Please describe the site and what is needed (at least 10 characters).";
+    setErrors(next);
+    if (Object.keys(next).length > 0) {
+      setSubmitted(false);
+      return;
+    }
+
+    const subject = `Website enquiry — ${name} — ${service}`;
+    const body = [
+      `Name: ${name}`,
+      `Phone: ${phone}`,
+      `Email: ${email}`,
+      `Project type: ${projectType}`,
+      `Service needed: ${service}`,
+      `Site location: ${location}`,
+      `Preferred contact: ${contactMethod}`,
+      "",
+      message,
+    ].join("\n");
     window.location.href = `mailto:${contact.emails[0]}?subject=${encodeURIComponent(
       subject,
     )}&body=${encodeURIComponent(body)}`;
@@ -113,7 +154,7 @@ export default function ContactPage() {
           </div>
 
           <div className="contact-form-wrap">
-            <form className="contact-form" onSubmit={handleSubmit}>
+            <form className="contact-form" onSubmit={handleSubmit} noValidate>
               <div className="contact-form__head">
                 <p className="mono">Enquiry / Form 01</p>
                 <span className="mono contact-form__state">
@@ -139,7 +180,31 @@ export default function ContactPage() {
                   onChange={(event) => setName(event.target.value)}
                   placeholder="Your name"
                   required
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? "contact-name-error" : undefined}
                 />
+                {errors.name && (
+                  <p className="contact-field__error" id="contact-name-error" role="alert">{errors.name}</p>
+                )}
+              </div>
+
+              <div className="contact-field">
+                <label htmlFor="contact-phone">Phone</label>
+                <input
+                  id="contact-phone"
+                  name="phone"
+                  type="tel"
+                  autoComplete="tel"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  placeholder="+91 …"
+                  required
+                  aria-invalid={Boolean(errors.phone)}
+                  aria-describedby={errors.phone ? "contact-phone-error" : undefined}
+                />
+                {errors.phone && (
+                  <p className="contact-field__error" id="contact-phone-error" role="alert">{errors.phone}</p>
+                )}
               </div>
 
               <div className="contact-field">
@@ -153,22 +218,137 @@ export default function ContactPage() {
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="you@company.com"
                   required
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? "contact-email-error" : undefined}
+                />
+                {errors.email && (
+                  <p className="contact-field__error" id="contact-email-error" role="alert">{errors.email}</p>
+                )}
+              </div>
+
+              <div className="contact-field">
+                <label htmlFor="contact-project-type">Project type</label>
+                <select
+                  id="contact-project-type"
+                  name="projectType"
+                  value={projectType}
+                  onChange={(event) => setProjectType(event.target.value)}
+                  required
+                  aria-invalid={Boolean(errors.projectType)}
+                  aria-describedby={errors.projectType ? "contact-project-type-error" : undefined}
+                >
+                  <option value="" disabled>
+                    Choose…
+                  </option>
+                  {PROJECT_TYPES.map((type) => (
+                    <option key={type} value={type}>{type}</option>
+                  ))}
+                </select>
+                {errors.projectType && (
+                  <p className="contact-field__error" id="contact-project-type-error" role="alert">{errors.projectType}</p>
+                )}
+              </div>
+
+              <div className="contact-field">
+                <label htmlFor="contact-service">Service needed</label>
+                <select
+                  id="contact-service"
+                  name="service"
+                  value={service}
+                  onChange={(event) => setService(event.target.value)}
+                  required
+                  aria-invalid={Boolean(errors.service)}
+                  aria-describedby={errors.service ? "contact-service-error" : undefined}
+                >
+                  <option value="" disabled>
+                    Choose…
+                  </option>
+                  {serviceCatalogue.map((item) => (
+                    <option key={item.index} value={item.name}>{item.name}</option>
+                  ))}
+                  <option value="Multiple / not sure yet">Multiple / not sure yet</option>
+                </select>
+                {errors.service && (
+                  <p className="contact-field__error" id="contact-service-error" role="alert">{errors.service}</p>
+                )}
+              </div>
+
+              <div className="contact-field">
+                <label htmlFor="contact-location">Site location</label>
+                <input
+                  id="contact-location"
+                  name="location"
+                  type="text"
+                  autoComplete="address-level2"
+                  value={location}
+                  onChange={(event) => setLocation(event.target.value)}
+                  placeholder="Area in Chennai (e.g. Kolathur)"
+                  list="contact-areas"
+                  required
+                  aria-invalid={Boolean(errors.location)}
+                  aria-describedby={errors.location ? "contact-location-error" : "contact-location-hint"}
+                />
+                <datalist id="contact-areas">
+                  {serviceAreas.map((area) => (
+                    <option key={area} value={area} />
+                  ))}
+                </datalist>
+                <p className="contact-field__hint mono" id="contact-location-hint">
+                  Listed areas are suggestions — any Chennai site is welcome.
+                </p>
+                {errors.location && (
+                  <p className="contact-field__error" id="contact-location-error" role="alert">{errors.location}</p>
+                )}
+              </div>
+
+              <div className="contact-field">
+                <span className="contact-field__label" id="contact-method-label">Preferred contact method</span>
+                <div className="contact-method" role="radiogroup" aria-labelledby="contact-method-label">
+                  {["Phone", "Email"].map((method) => (
+                    <label key={method} className="contact-method__option">
+                      <input
+                        type="radio"
+                        name="contactMethod"
+                        value={method}
+                        checked={contactMethod === method}
+                        onChange={() => setContactMethod(method)}
+                      />
+                      {method}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="contact-field contact-field--honeypot" aria-hidden="true">
+                <label htmlFor="contact-company">Company (leave blank)</label>
+                <input
+                  id="contact-company"
+                  name="company"
+                  type="text"
+                  autoComplete="off"
+                  tabIndex={-1}
+                  value={honeypot}
+                  onChange={(event) => setHoneypot(event.target.value)}
                 />
               </div>
 
               <div className="contact-field">
-                <label htmlFor="contact-message">Message</label>
+                <label htmlFor="contact-message">Project description</label>
                 <textarea
                   id="contact-message"
                   name="message"
                   value={message}
                   onChange={(event) => setMessage(event.target.value)}
-                  placeholder="What are you looking to secure, connect or automate?"
+                  placeholder="What are you looking to secure, connect or automate? The site, the systems involved and what is not working."
                   rows={4}
                   maxLength={MESSAGE_LIMIT}
                   required
-                  aria-describedby="contact-count"
+                  aria-invalid={Boolean(errors.message)}
+                  aria-describedby={errors.message ? "contact-message-error contact-count" : "contact-count"}
                 />
+                {errors.message && (
+                  <p className="contact-field__error" id="contact-message-error" role="alert">{errors.message}</p>
+                )}
                 <div className="contact-field__foot">
                   <span className="mono">All fields required</span>
                   <span className="mono" id="contact-count" aria-live="polite">

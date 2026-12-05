@@ -3,10 +3,12 @@ import { contact, social } from "@/lib/content";
 import "./SiteFooter.css";
 
 const nav = [
-  { label: "Home", href: "/" },
-  { label: "Systems laboratory", href: "/services" },
+  { label: "Index", href: "/" },
+  { label: "Electrical", href: "/electrical" },
+  { label: "Systems", href: "/services" },
+  { label: "Remit", href: "/#remit" },
+  { label: "Brief", href: "/#brief" },
   { label: "Contact", href: "/contact" },
-  { label: "Electrical works", href: "/services#electrical" },
 ];
 
 export default function SiteFooter() {
@@ -15,11 +17,12 @@ export default function SiteFooter() {
       <div className="foot__inner">
         <div className="foot__top">
           <div className="foot__brand">
-            <p className="mono foot__eyebrow">Brightlife Engineering Works / Chennai</p>
+            <p className="mono foot__eyebrow">Brightlife Engineering Works / Chennai · Est. 2018</p>
             <p className="foot__statement">
-              Safe power, clear sight, connected space.
+              Electrical works, security, networks and automation — designed,
+              installed and held to account by one team.
               <br />
-              <span className="serif-em">Engineered as one.</span>
+              <span className="serif-em">Available for projects.</span>
             </p>
           </div>
 

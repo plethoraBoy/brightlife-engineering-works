@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { systems, type SystemId } from "@/lib/content";
 import { detectQuality, hasWebGL, prefersReducedMotion, type Quality } from "@/three/sceneState";
+import type { SpecimenApi } from "@/three/SpecimenScene";
 import "./lab.css";
 
 const SpecimenScene = dynamic(() => import("@/three/SpecimenScene"), { ssr: false });
@@ -19,7 +20,10 @@ export default function ServicesLab() {
   const [quality, setQuality] = useState<Quality>("high");
   const [reduced, setReduced] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [autoRotate, setAutoRotate] = useState(true);
   const panelRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const apiRef = useRef<SpecimenApi | null>(null);
 
   useEffect(() => {
     const ok = hasWebGL();
@@ -61,7 +65,7 @@ export default function ServicesLab() {
   return (
     <section className="lab__bench" aria-label="Specimen viewer">
       <div className="lab__stage-wrap">
-        <div className="lab__stage">
+        <div className="lab__stage" ref={stageRef}>
           <div className="lab__stage-top">
             <p className="mono">
               Specimen <span className="lab__accent">{system.index}</span> / 06
@@ -80,6 +84,8 @@ export default function ServicesLab() {
                 reduced={reduced}
                 quality={quality}
                 paused={paused}
+                autoRotate={autoRotate}
+                apiRef={apiRef}
                 onReady={onReady}
               />
             ) : (
@@ -114,10 +120,54 @@ export default function ServicesLab() {
               >
                 {exploded ? "Assemble" : "Exploded view"}
               </button>
+              <button
+                type="button"
+                className="lab__explode"
+                aria-label="Zoom out"
+                onClick={() => apiRef.current?.zoom(1.2)}
+              >
+                −
+              </button>
+              <button
+                type="button"
+                className="lab__explode"
+                aria-label="Zoom in"
+                onClick={() => apiRef.current?.zoom(0.83)}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                className={`lab__explode${autoRotate ? " is-active" : ""}`}
+                aria-pressed={autoRotate}
+                onClick={() => setAutoRotate((value) => !value)}
+              >
+                Auto-rotate
+              </button>
+              <button type="button" className="lab__explode" onClick={() => apiRef.current?.reset()}>
+                Reset view
+              </button>
+              <button
+                type="button"
+                className="lab__explode"
+                onClick={() => {
+                  const stage = stageRef.current;
+                  if (!stage) return;
+                  if (document.fullscreenElement) {
+                    void document.exitFullscreen();
+                  } else {
+                    void stage.requestFullscreen?.();
+                  }
+                }}
+              >
+                Full-screen
+              </button>
             </div>
           </div>
 
-          <p className="mono lab__hint">Drag to rotate · auto-orbit resumes on release</p>
+          <p className="mono lab__hint">
+            Drag to rotate · shift-drag to pan · Ctrl + scroll or + / − to zoom · auto-orbit resumes on release
+          </p>
         </div>
       </div>
 

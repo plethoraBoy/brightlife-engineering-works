@@ -5,7 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { scenes, systems, type SystemId } from "@/lib/content";
+import { connections, rooms, scenes, systems, tourSteps, type SystemId } from "@/lib/content";
+import type { BuildingMode } from "@/three/BuildingModel";
 import {
   detectQuality,
   hasWebGL,
@@ -26,6 +27,24 @@ const LEVELS: { label: string; value: number }[] = [
   { label: "04", value: 4 },
   { label: "05", value: 5 },
   { label: "R", value: 6 },
+];
+
+const MODES: { label: string; value: BuildingMode }[] = [
+  { label: "Complete building", value: "complete" },
+  { label: "Architectural", value: "architectural" },
+  { label: "Structural", value: "structural" },
+  { label: "Electrical", value: "electrical" },
+  { label: "CCTV & security", value: "security" },
+  { label: "Network", value: "network" },
+  { label: "Fire safety", value: "fire" },
+  { label: "Automation", value: "automation" },
+  { label: "MEP (HVAC & plumbing)", value: "mep" },
+  { label: "Underground", value: "underground" },
+  { label: "Wireframe", value: "wireframe" },
+  { label: "Transparent walls", value: "transparent" },
+  { label: "X-ray — concealed services", value: "xray" },
+  { label: "Cutaway", value: "cutaway" },
+  { label: "Exploded building", value: "exploded" },
 ];
 
 function StaticElevation() {
@@ -78,6 +97,11 @@ export default function HomeExperience() {
   const [storyIndex, setStoryIndex] = useState(0);
   const [scrollActive, setScrollActive] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [mode, setMode] = useState<BuildingMode>("complete");
+  const [evening, setEvening] = useState(false);
+  const [walk, setWalk] = useState(false);
+  const [tourIndex, setTourIndex] = useState<number | null>(null);
+  const [tourPlaying, setTourPlaying] = useState(false);
 
   const storyRef = useRef<HTMLElement>(null);
   const apiRef = useRef<HomeSceneApi | null>(null);
@@ -113,8 +137,35 @@ export default function HomeExperience() {
     setActive(null);
     setFloor(null);
     setExploded(false);
+    setMode("complete");
+    setEvening(false);
+    setWalk(false);
+    setTourIndex(null);
+    setTourPlaying(false);
     apiRef.current?.reset();
   }, []);
+
+  const applyTourStep = useCallback((index: number) => {
+    const step = tourSteps[index];
+    if (!step) return;
+    setWalk(false);
+    setTourIndex(index);
+    setMode(step.mode);
+    setActive(step.systemId);
+    setFloor(step.floor);
+    setExploded(step.mode === "exploded");
+    window.requestAnimationFrame(() => apiRef.current?.focus(step.camera, step.target));
+  }, []);
+
+  useEffect(() => {
+    if (!tourPlaying || tourIndex === null) return;
+    if (tourIndex >= tourSteps.length - 1) {
+      setTourPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => applyTourStep(tourIndex + 1), 6000);
+    return () => window.clearTimeout(timer);
+  }, [tourPlaying, tourIndex, applyTourStep]);
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
@@ -193,13 +244,16 @@ export default function HomeExperience() {
 
   return (
     <>
-      <div className={`stage${ready ? " is-ready" : ""}`}>
+      <div className={`stage${ready ? " is-ready" : ""}${evening ? " stage--evening" : ""}`}>
         <div className="stage__canvas">
           {webgl ? (
             <HomeScene
               activeSystem={active}
               focusedFloor={floor}
               exploded={exploded}
+              mode={mode}
+              evening={evening}
+              walk={walk}
               quality={quality}
               reduced={reduced}
               scrollActive={scrollActive}
@@ -242,14 +296,30 @@ export default function HomeExperience() {
               Engineering works, Chennai
             </p>
             <h1 className="h1 hero__title" id="hero-title">
-              The building,
+              Systems,
               <br />
-              <span className="serif-em">made legible.</span>
+              live on
+              <br />
+              <span className="serif-em">site.</span>
             </h1>
             <p className="lede hero__lede">
-              Electrical, security, network, fire, automation and MEP —
-              surveyed, installed and maintained as one coordinated
-              environment.
+              Integrated electrical, security, networking, automation and
+              engineering solutions for residential and commercial spaces.
+            </p>
+            <p className="hero__promise">
+              One accountable team, from first fix to final handover — since
+              2018, from Chennai.
+            </p>
+            <div className="hero__ctas">
+              <Link className="btn" href="/contact">
+                Start a project <span className="btn__arrow" aria-hidden="true">↗</span>
+              </Link>
+              <Link className="btn btn--ghost" href="/services">
+                Explore the systems <span className="btn__arrow" aria-hidden="true">↗</span>
+              </Link>
+            </div>
+            <p className="mono hero__meta-line">
+              14 disciplines / 01 accountable team · Est. 2018 · Chennai, India
             </p>
           </div>
 
@@ -294,6 +364,14 @@ export default function HomeExperience() {
                     <li key={item}>{item}</li>
                   ))}
                 </ul>
+                {(() => {
+                  const chain = connections.find((item) => item.systemId === activeSystem.id);
+                  return chain ? (
+                    <p className="mono hero__trace">
+                      {chain.title}: {chain.steps.join(" → ")}
+                    </p>
+                  ) : null;
+                })()}
                 <Link className="link-arrow hero__readout-link" href={`/services#${activeSystem.id}`}>
                   Open the specimen <span aria-hidden="true">↗</span>
                 </Link>
@@ -334,14 +412,98 @@ export default function HomeExperience() {
               ))}
             </div>
 
+            <div className="hero__mode-row">
+              <label className="mono hero__controls-label" htmlFor="building-mode">
+                View mode
+              </label>
+              <select
+                id="building-mode"
+                className="hero__mode-select"
+                value={mode}
+                onChange={(event) => {
+                  const next = event.target.value as BuildingMode;
+                  setMode(next);
+                  setExploded(next === "exploded");
+                }}
+              >
+                {MODES.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className={`hero__button${evening ? " is-active" : ""}`}
+                aria-pressed={evening}
+                onClick={() => setEvening((value) => !value)}
+              >
+                {evening ? "Day" : "Evening"}
+              </button>
+              <button
+                type="button"
+                className="hero__button"
+                onClick={() => {
+                  setWalk(false);
+                  setTourPlaying(true);
+                  applyTourStep(0);
+                }}
+              >
+                Explore the building
+              </button>
+            </div>
+
+            <details className="hero__rooms">
+              <summary className="mono hero__controls-label">Rooms &amp; spaces</summary>
+              <div className="hero__room-list">
+                {rooms.map((room) => (
+                  <button
+                    key={room.id}
+                    type="button"
+                    className="hero__button"
+                    onClick={() => {
+                      setWalk(false);
+                      setTourIndex(null);
+                      setTourPlaying(false);
+                      setMode(room.id === "basement" ? "underground" : "complete");
+                      setActive(room.systemId);
+                      setFloor(room.floor);
+                      window.requestAnimationFrame(() =>
+                        apiRef.current?.focus(room.camera, room.target),
+                      );
+                    }}
+                  >
+                    {room.name}
+                  </button>
+                ))}
+              </div>
+            </details>
+
             <div className="hero__buttons">
               <button
                 type="button"
                 className={`hero__button${exploded ? " is-active" : ""}`}
                 aria-pressed={exploded}
-                onClick={() => setExploded((value) => !value)}
+                onClick={() => {
+                  const next = !exploded;
+                  setExploded(next);
+                  if (next) setMode("exploded");
+                  else if (mode === "exploded") setMode("complete");
+                }}
               >
                 Exploded
+              </button>
+              <button
+                type="button"
+                className={`hero__button${walk ? " is-active" : ""}`}
+                aria-pressed={walk}
+                onClick={() => {
+                  setWalk((value) => !value);
+                  setTourIndex(null);
+                  setTourPlaying(false);
+                }}
+              >
+                {walk ? "Exit walkthrough" : "Walk inside"}
               </button>
               <button type="button" className="hero__button" onClick={reset}>
                 Reset view
@@ -366,10 +528,74 @@ export default function HomeExperience() {
               </div>
             </div>
             <p className="mono hero__hint">
-              Drag to orbit · scroll to follow the build
+              {walk
+                ? "Walkthrough: drag to look · WASD or arrows to move · movement stays inside the floor plate"
+                : "Drag to orbit · scroll to follow the build"}
             </p>
+            {walk && (
+              <div className="hero__walkpads" role="group" aria-label="Walkthrough movement">
+                <button type="button" className="hero__button" onClick={() => apiRef.current?.moveWalk("left")}>← Left</button>
+                <button type="button" className="hero__button" onClick={() => apiRef.current?.moveWalk("forward")}>Forward ↑</button>
+                <button type="button" className="hero__button" onClick={() => apiRef.current?.moveWalk("back")}>Back ↓</button>
+                <button type="button" className="hero__button" onClick={() => apiRef.current?.moveWalk("right")}>Right →</button>
+              </div>
+            )}
           </div>
         </div>
+
+        {tourIndex !== null && tourSteps[tourIndex] && (
+          <div className="hero__tour" role="group" aria-label="Guided building tour">
+            <div className="hero__tour-copy">
+              <p className="mono hero__tour-meta">
+                Tour {String(tourIndex + 1).padStart(2, "0")} / {String(tourSteps.length).padStart(2, "0")} —{" "}
+                {tourSteps[tourIndex].title}
+              </p>
+              <p className="hero__tour-text">{tourSteps[tourIndex].copy}</p>
+            </div>
+            <div className="hero__tour-actions">
+              <button
+                type="button"
+                className="hero__button"
+                disabled={tourIndex === 0}
+                onClick={() => {
+                  setTourPlaying(false);
+                  applyTourStep(Math.max(0, tourIndex - 1));
+                }}
+              >
+                ← Prev
+              </button>
+              <button
+                type="button"
+                className="hero__button"
+                disabled={tourIndex >= tourSteps.length - 1}
+                onClick={() => {
+                  setTourPlaying(false);
+                  applyTourStep(Math.min(tourSteps.length - 1, tourIndex + 1));
+                }}
+              >
+                Next →
+              </button>
+              <button
+                type="button"
+                className="hero__button"
+                aria-pressed={tourPlaying}
+                onClick={() => setTourPlaying((value) => !value)}
+              >
+                {tourPlaying ? "Pause" : "Play"}
+              </button>
+              <button type="button" className="hero__button" onClick={() => { setTourPlaying(true); applyTourStep(0); }}>
+                Restart
+              </button>
+              <button
+                type="button"
+                className="hero__button"
+                onClick={() => { setTourIndex(null); setTourPlaying(false); }}
+              >
+                Exit tour
+              </button>
+            </div>
+          </div>
+        )}
 
         <span className="hero__scroll" aria-hidden="true">
           <span />

@@ -856,3 +856,119 @@
     transform: translateY(-42%);
   }
 }
+
+/* ---- Twin upgrades: modes, tour, walkthrough, evening ---- */
+
+.stage--evening {
+  background: #2b2f34;
+}
+
+.hero__promise {
+  margin-top: 0.9rem;
+  font-size: 0.98rem;
+  max-width: 34ch;
+  color: var(--ink);
+}
+
+.hero__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.4rem;
+}
+
+.hero__meta-line {
+  margin-top: 1rem;
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+.hero__trace {
+  margin-top: 0.7rem;
+  font-size: 0.66rem;
+  line-height: 1.6;
+  color: var(--oxide-deep);
+  letter-spacing: 0.04em;
+}
+
+.hero__mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.hero__mode-select {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--line);
+  background: rgba(248, 246, 241, 0.9);
+  color: var(--ink);
+  border-radius: 2px;
+  min-height: 36px;
+}
+
+.hero__rooms {
+  margin-top: 0.7rem;
+}
+
+.hero__rooms summary {
+  cursor: pointer;
+  padding-block: 0.4rem;
+}
+
+.hero__room-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+
+.hero__walkpads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.hero__tour {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  width: min(1180px, calc(100% - 3rem));
+  margin: 0.9rem auto 0;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--line);
+  background: rgba(248, 246, 241, 0.92);
+  backdrop-filter: blur(8px);
+}
+
+.hero__tour-copy {
+  max-width: 62ch;
+}
+
+.hero__tour-meta {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--oxide-deep);
+}
+
+.hero__tour-text {
+  margin-top: 0.35rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.hero__tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}

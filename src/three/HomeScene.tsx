@@ -6,18 +6,23 @@ import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import type { SystemId } from "@/lib/content";
 import { systemById } from "@/lib/content";
-import { Building } from "./BuildingModel";
+import { Building, type BuildingMode } from "./BuildingModel";
 import { clamp, damp, sceneState, type Quality } from "./sceneState";
 
 export interface HomeSceneApi {
   zoom: (factor: number) => void;
   reset: () => void;
+  focus: (position: [number, number, number], target: [number, number, number]) => void;
+  moveWalk: (dir: "forward" | "back" | "left" | "right") => void;
 }
 
 interface HomeSceneProps {
   activeSystem: SystemId | null;
   focusedFloor: number | null;
   exploded: boolean;
+  mode: BuildingMode;
+  evening: boolean;
+  walk: boolean;
   quality: Quality;
   reduced: boolean;
   scrollActive: boolean;
@@ -47,6 +52,7 @@ function CameraRig({
   focusedFloor,
   reduced,
   scrollActive,
+  walk,
   apiRef,
   onClear,
 }: {
@@ -54,9 +60,16 @@ function CameraRig({
   focusedFloor: number | null;
   reduced: boolean;
   scrollActive: boolean;
+  walk: boolean;
   apiRef: { current: HomeSceneApi | null };
   onClear: () => void;
 }) {
+  const walkRef = useRef({ x: 0, z: 4.2, yaw: Math.PI, pitch: 0, active: false });
+  const floorY = focusedFloor !== null && focusedFloor < 6 ? focusedFloor * 3.2 : 0;
+  const floorYRef = useRef(floorY);
+  useEffect(() => {
+    floorYRef.current = floorY;
+  }, [floorY]);
   const { camera, gl, size } = useThree();
   const mobile = size.width < 760;
 
@@ -101,9 +114,30 @@ function CameraRig({
     lastInteract.current = Date.now();
   };
 
+  /* Walkthrough start / end. */
+  useEffect(() => {
+    walkRef.current.active = walk;
+    if (walk) {
+      walkRef.current.x = 0;
+      walkRef.current.z = 4.2;
+      walkRef.current.yaw = Math.PI;
+      walkRef.current.pitch = 0;
+      mode.current = "focus";
+    } else {
+      goal.current = {
+        theta: defaults.theta,
+        phi: defaults.phi,
+        radius: defaults.radius,
+        target: defaults.target.clone(),
+      };
+      mode.current = "focus";
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [walk]);
+
   /* React to a system or floor request. */
   useEffect(() => {
-    if (scrollActive) return;
+    if (walk || scrollActive) return;
     if (activeSystem) {
       const system = systemById(activeSystem);
       setFromCamera(system.camera, system.focus);
@@ -122,7 +156,7 @@ function CameraRig({
     };
     mode.current = "focus";
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSystem, focusedFloor, scrollActive]);
+  }, [activeSystem, focusedFloor, scrollActive, walk]);
 
   useEffect(() => {
     view.current = {
@@ -180,6 +214,13 @@ function CameraRig({
       if (!dragging.current || scrollActive) return;
       const dx = event.clientX - last.current.x;
       const dy = event.clientY - last.current.y;
+      if (walkRef.current.active) {
+        walkRef.current.yaw -= dx * 0.004;
+        walkRef.current.pitch = clamp(walkRef.current.pitch - dy * 0.003, -0.85, 0.85);
+        last.current = { x: event.clientX, y: event.clientY };
+        lastInteract.current = Date.now();
+        return;
+      }
       const touch = event.pointerType !== "mouse";
       if (touch && Math.abs(dy) > Math.abs(dx) * 1.5) {
         last.current = { x: event.clientX, y: event.clientY };
@@ -210,6 +251,28 @@ function CameraRig({
     };
 
     const onKey = (event: KeyboardEvent) => {
+      if (walkRef.current.active) {
+        const w = walkRef.current;
+        const step = 0.55;
+        const fx = Math.sin(w.yaw);
+        const fz = Math.cos(w.yaw);
+        const move = (dx: number, dz: number) => {
+          w.x = clamp(w.x + dx, -7.1, 7.1);
+          w.z = clamp(w.z + dz, -4.6, 4.6);
+        };
+        let handledWalk = true;
+        const key = event.key.toLowerCase();
+        if (key === "w" || event.key === "ArrowUp") move(fx * step, fz * step);
+        else if (key === "s" || event.key === "ArrowDown") move(-fx * step, -fz * step);
+        else if (key === "a" || event.key === "ArrowLeft") move(-fz * step, fx * step);
+        else if (key === "d" || event.key === "ArrowRight") move(fz * step, -fx * step);
+        else handledWalk = false;
+        if (handledWalk) {
+          event.preventDefault();
+          lastInteract.current = Date.now();
+        }
+        return;
+      }
       if (scrollActive) return;
       let handled = true;
       if (event.key === "ArrowLeft") goal.current.theta -= 0.1;
@@ -257,6 +320,20 @@ function CameraRig({
         goal.current.radius = clamp(goal.current.radius * factor, mobile ? 26 : 19, 82);
         lastInteract.current = Date.now();
       },
+      focus: (position: [number, number, number], target: [number, number, number]) => {
+        setFromCamera(position, target);
+      },
+      moveWalk: (dir: "forward" | "back" | "left" | "right") => {
+        const w = walkRef.current;
+        const step = 0.85;
+        const fx = Math.sin(w.yaw);
+        const fz = Math.cos(w.yaw);
+        if (dir === "forward") { w.x = clamp(w.x + fx * step, -7.1, 7.1); w.z = clamp(w.z + fz * step, -4.6, 4.6); }
+        else if (dir === "back") { w.x = clamp(w.x - fx * step, -7.1, 7.1); w.z = clamp(w.z - fz * step, -4.6, 4.6); }
+        else if (dir === "left") { w.x = clamp(w.x - fz * step, -7.1, 7.1); w.z = clamp(w.z + fx * step, -4.6, 4.6); }
+        else { w.x = clamp(w.x + fz * step, -7.1, 7.1); w.z = clamp(w.z - fx * step, -4.6, 4.6); }
+        lastInteract.current = Date.now();
+      },
       reset: () => {
         onClear();
         goal.current = {
@@ -276,6 +353,23 @@ function CameraRig({
 
   useFrame((_, dt) => {
     const p = sceneState.progress;
+
+    if (walkRef.current.active) {
+      const w = walkRef.current;
+      const eyeY = floorYRef.current + 1.6;
+      camera.position.set(
+        damp(camera.position.x, w.x, 7, dt),
+        damp(camera.position.y, eyeY, 7, dt),
+        damp(camera.position.z, w.z, 7, dt),
+      );
+      const dir = new THREE.Vector3(
+        Math.sin(w.yaw) * Math.cos(w.pitch),
+        Math.sin(w.pitch),
+        Math.cos(w.yaw) * Math.cos(w.pitch),
+      );
+      camera.lookAt(camera.position.clone().add(dir));
+      return;
+    }
 
     if (scrollActive) {
       let i = 0;
@@ -332,6 +426,9 @@ function Scene({
   activeSystem,
   focusedFloor,
   exploded,
+  mode,
+  evening,
+  walk,
   quality,
   reduced,
   scrollActive,
@@ -345,14 +442,14 @@ function Scene({
 
   return (
     <>
-      <fog attach="fog" args={["#f2efe8", 52, 135]} />
-      <ambientLight intensity={0.5} color="#f4efe4" />
-      <hemisphereLight args={["#e6edf0", "#c4b8a1", 0.75]} />
+      <fog attach="fog" args={[evening ? "#34383d" : "#f2efe8", 52, 135]} />
+      <ambientLight intensity={evening ? 0.22 : 0.5} color={evening ? "#8fa3b8" : "#f4efe4"} />
+      <hemisphereLight args={[evening ? "#5a6b7d" : "#e6edf0", evening ? "#4a4238" : "#c4b8a1", evening ? 0.35 : 0.75]} />
       <directionalLight
         ref={light}
         position={[18, 26, 16]}
-        intensity={2.35}
-        color="#fff3dd"
+        intensity={evening ? 0.8 : 2.35}
+        color={evening ? "#ffb27a" : "#fff3dd"}
         castShadow={shadows}
         shadow-mapSize-width={shadows ? 2048 : 512}
         shadow-mapSize-height={shadows ? 2048 : 512}
@@ -365,8 +462,8 @@ function Scene({
         shadow-bias={-0.0004}
         shadow-normalBias={0.025}
       />
-      <directionalLight position={[-16, 10, -12]} intensity={0.55} color="#bcd0d6" />
-      <pointLight position={[0, 2, 5]} intensity={12} distance={16} color="#ffe4b8" />
+      <directionalLight position={[-16, 10, -12]} intensity={evening ? 0.25 : 0.55} color="#bcd0d6" />
+      <pointLight position={[0, 2, 5]} intensity={evening ? 42 : 12} distance={16} color="#ffe4b8" />
 
       <Environment resolution={quality === "high" ? 256 : 128} frames={1}>
         <Lightformer intensity={2.6} position={[0, 13, 0]} rotation-x={Math.PI / 2} scale={[24, 24, 1]} color="#fff5e6" />
@@ -380,6 +477,7 @@ function Scene({
         exploded={exploded}
         quality={quality}
         onSelect={onSelect}
+        mode={mode}
       />
 
       <CameraRig
@@ -387,6 +485,7 @@ function Scene({
         focusedFloor={focusedFloor}
         reduced={reduced}
         scrollActive={scrollActive}
+        walk={walk}
         apiRef={apiRef}
         onClear={onClear}
       />
