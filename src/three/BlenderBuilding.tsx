@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import type { SystemId } from "@/lib/content";
 import {
   AutomationFloor,
@@ -66,7 +68,13 @@ export function BlenderBuilding({
   onSelect,
   mode = "complete",
 }: BlenderBuildingProps) {
-  const { scene } = useGLTF(MODEL_URL, "/draco/");
+  const gl = useThree((state) => state.gl);
+  const { scene } = useLoader(GLTFLoader, MODEL_URL, (loader) => {
+    const draco = new DRACOLoader().setDecoderPath("/draco/");
+    const ktx2 = new KTX2Loader().setTranscoderPath("/ktx2/").detectSupport(gl);
+    loader.setDRACOLoader(draco);
+    loader.setKTX2Loader(ktx2);
+  });
   const overlayRefs = useRef<(THREE.Group | null)[]>([]);
   const effectiveActive = MODE_SYSTEM[mode] ?? active;
   const explodedEff = exploded || mode === "exploded";

@@ -26,11 +26,13 @@ blender -b --factory-startup --python blender/build_building.py -- \
   --render-interiors <dir> \
   --glb brightlife-raw.glb
 
-# Web optimization (Draco geometry + WebP/KTX2 textures):
+# Web optimization (Draco geometry + KTX2 textures; needs KTX-Software
+# 4.4+ `ktx` CLI on PATH):
 npx @gltf-transform/cli optimize brightlife-raw.glb \
   public/models/brightlife-building.glb \
-  --compress draco --texture-compress webp
+  --compress draco --texture-compress ktx2 --flatten false
 ```
 
-The web viewer loads the Draco decoder from `public/draco/` (copied from the
-three.js examples dir).
+`--flatten false` is essential: the web viewer animates per-floor groups.
+The web viewer loads the Draco decoder from `public/draco/` and the Basis
+transcoder from `public/ktx2/` (both copied from the three.js examples dir).
