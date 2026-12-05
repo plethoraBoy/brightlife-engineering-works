@@ -2,10 +2,20 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Billboard, Instance, Instances } from "@react-three/drei";
+import { Billboard, Instance, Instances, RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { systems, type SystemId } from "@/lib/content";
 import { damp, sceneState, smoothstep } from "./sceneState";
+import {
+  asphaltTex,
+  concreteTex,
+  facadeTex,
+  leafTex,
+  plasterTex,
+  signTex,
+  tileTex,
+  woodTex,
+} from "./textures";
 
 export const FLOOR_HEIGHT = 3.2;
 export const FLOOR_COUNT = 6;
@@ -177,6 +187,8 @@ function Floor({
   const group = useRef<THREE.Group>(null!);
   const glass = useRef<THREE.MeshStandardMaterial>(null!);
   const slabMat = useRef<THREE.MeshStandardMaterial>(null!);
+  const wallMat = useRef<THREE.MeshStandardMaterial>(null!);
+  const frameMat = useRef<THREE.MeshStandardMaterial>(null!);
   const baseY = index * FLOOR_HEIGHT;
 
   useFrame((_, dt) => {
@@ -187,13 +199,39 @@ function Floor({
     const amount = Math.max(exploded ? 1 : 0, auto);
     const target = baseY + index * 2.45 * amount;
     group.current.position.y = damp(group.current.position.y, target, 3.5, dt);
+
+    const storyFade = sceneState.scrollActive
+      ? 1 - smoothstep(sceneState.progress, 0.08, 0.28) * 0.85
+      : 1;
+    let wallTarget = 1;
+    if (mode === "xray") wallTarget = 0.08;
+    else if (mode === "cutaway") wallTarget = 0.05;
+    else if (mode === "transparent") wallTarget = 0.15;
+    else if (mode === "structural") wallTarget = 0.4;
+    else if (mode === "wireframe") wallTarget = 0.3;
+    else if (mode === "electrical" || mode === "security" || mode === "network" || mode === "fire" || mode === "automation" || mode === "mep") wallTarget = 0.45;
+    wallTarget *= storyFade;
+    if (wallMat.current) {
+      wallMat.current.opacity = damp(wallMat.current.opacity, wallTarget, 3, dt);
+      wallMat.current.depthWrite = wallMat.current.opacity > 0.6;
+    }
+    if (frameMat.current) {
+      const ft = Math.max(wallTarget * 0.92, mode === "complete" || mode === "architectural" ? 1 : 0.12);
+      frameMat.current.opacity = damp(frameMat.current.opacity, ft, 3, dt);
+      frameMat.current.depthWrite = frameMat.current.opacity > 0.6;
+    }
     if (glass.current) {
-      let targetOpacity = 0.34 - smoothstep(sceneState.progress, 0.1, 0.3) * 0.24;
-      if (mode === "xray") targetOpacity = 0.05;
-      else if (mode === "transparent") targetOpacity = 0.08;
-      else if (mode === "cutaway") targetOpacity = 0.03;
-      else if (mode === "wireframe") targetOpacity = 0.12;
-      glass.current.opacity = damp(glass.current.opacity, targetOpacity, 2.4, dt);
+      let targetOpacity = 0.46;
+      if (mode === "xray") targetOpacity = 0.06;
+      else if (mode === "cutaway") targetOpacity = 0.04;
+      else if (mode === "transparent") targetOpacity = 0.1;
+      else if (mode === "wireframe") targetOpacity = 0.15;
+      else if (mode === "structural") targetOpacity = 0.3;
+      else if (mode === "electrical" || mode === "security" || mode === "network" || mode === "fire" || mode === "automation" || mode === "mep") targetOpacity = 0.22;
+      targetOpacity *= sceneState.scrollActive
+        ? 1 - smoothstep(sceneState.progress, 0.08, 0.28) * 0.65
+        : 1;
+      glass.current.opacity = damp(glass.current.opacity, targetOpacity, 2.6, dt);
     }
     if (slabMat.current) {
       const faded = mode === "structural" || mode === "xray";
@@ -202,41 +240,130 @@ function Floor({
     }
   });
 
-  const panes = useMemo(() => {
-    const list: { position: [number, number, number]; rotation: [number, number, number] }[] = [];
-    const bay = 1.6;
-    const cutFront = index >= 1;
-    const cutSide = index >= 2;
+  /* Solid punched-wall facade: plaster segments around real window openings. */
+  const facade = useMemo(() => {
+    type Seg = { p: [number, number, number]; s: [number, number, number] };
+    type Win = { c: number; w: number; axis: "x" | "z"; fixed: number; ry: number };
+    const walls: Seg[] = [];
+    const frames: Seg[] = [];
+    const windows: (Win & { y: number; h: number })[] = [];
+    const SILL = 0.85;
+    const HEAD = 2.35;
+    const CY = (SILL + HEAD) / 2;
+    const WH = HEAD - SILL;
 
-    for (let x = -7.2; x <= 7.21; x += bay) {
-      if (cutFront && x > 1.6) continue;
-      list.push({ position: [x, 1.7, 5.44], rotation: [0, 0, 0] });
-      list.push({ position: [x, 1.7, -5.44], rotation: [0, 0, 0] });
-    }
-    for (let z = -5.6; z <= 5.61; z += bay) {
-      if (cutSide && z > 0) continue;
-      list.push({ position: [7.92, 1.7, z], rotation: [0, Math.PI / 2, 0] });
-      list.push({ position: [-7.92, 1.7, z], rotation: [0, Math.PI / 2, 0] });
-    }
-    return list;
-  }, [index]);
+    const run = (
+      axis: "x" | "z",
+      fixed: number,
+      from: number,
+      to: number,
+      wins: { c: number; w: number }[],
+      doorGap?: [number, number],
+    ) => {
+      const seg = (a: number, b: number, y0: number, y1: number, depth = 0.18) => {
+        if (b - a < 0.05 || y1 - y0 < 0.05) return;
+        const mid = (a + b) / 2;
+        const len = b - a;
+        const h = y1 - y0;
+        const ym = (y0 + y1) / 2;
+        if (axis === "x") walls.push({ p: [mid, ym, fixed], s: [len, h, depth] });
+        else walls.push({ p: [fixed, ym, mid], s: [depth, h, len] });
+      };
+      if (doorGap) {
+        seg(from, doorGap[0], 0, SILL);
+        seg(doorGap[1], to, 0, SILL);
+        seg(from, to, 2.5, FLOOR_HEIGHT);
+      } else {
+        seg(from, to, 0, SILL);
+        seg(from, to, HEAD, FLOOR_HEIGHT);
+      }
+      const sorted = [...wins].sort((p, q) => p.c - q.c);
+      let cursor = from;
+      for (const win of sorted) {
+        const a = win.c - win.w / 2;
+        seg(cursor, a, SILL, HEAD);
+        windows.push({
+          c: win.c,
+          w: win.w,
+          axis,
+          fixed,
+          ry: axis === "x" ? 0 : Math.PI / 2,
+          y: CY,
+          h: WH,
+        });
+        cursor = win.c + win.w / 2;
+      }
+      seg(cursor, to, SILL, HEAD);
+    };
 
-  const mullions = useMemo(() => {
-    const list: { position: [number, number, number]; rotation: [number, number, number] }[] = [];
-    const bay = 1.6;
-    const cutFront = index >= 1;
-    const cutSide = index >= 2;
-    for (let x = -8; x <= 8.01; x += bay) {
-      if (cutFront && x > 1.6) continue;
-      list.push({ position: [x, 1.7, 5.46], rotation: [0, 0, 0] });
-      list.push({ position: [x, 1.7, -5.46], rotation: [0, 0, 0] });
+    const frontWins = [-6.1, -3.7, -1.3, 1.3, 3.7, 6.1].map((c) => ({ c, w: 1.5 }));
+    const backWins = [-5.5, -2.8, 0, 2.8, 5.5].map((c) => ({ c, w: 1.3 }));
+    const sideWins = [-3.6, -1.2, 1.2, 3.6].map((c) => ({ c, w: 1.4 }));
+
+    if (index === 0) {
+      run("x", 5.41, -8, 8, frontWins.filter((w) => Math.abs(w.c) > 1.4), [-1.35, 1.35]);
+    } else {
+      run("x", 5.41, -8, 8, frontWins);
     }
-    for (let z = -5.6; z <= 5.61; z += bay) {
-      if (cutSide && z > 0) continue;
-      list.push({ position: [7.94, 1.7, z], rotation: [0, Math.PI / 2, 0] });
-      list.push({ position: [-7.94, 1.7, z], rotation: [0, Math.PI / 2, 0] });
+    run("x", -5.41, -8, 8, backWins);
+    run("z", 7.91, -5.5, 5.5, sideWins);
+    run("z", -7.91, -5.5, 5.5, sideWins);
+
+    /* Aluminium frames, mullions, sills, lintels. */
+    for (const win of windows) {
+      const fseg = (along: number, y: number, len: number, h: number, out: number) => {
+        if (win.axis === "x") {
+          frames.push({ p: [along, y, win.fixed + out], s: [len, h, 0.09] });
+        } else {
+          const side = Math.sign(win.fixed);
+          frames.push({ p: [win.fixed + side * Math.abs(out), y, along], s: [0.09, h, len] });
+        }
+      };
+      const off = win.axis === "x" ? Math.sign(win.fixed) * 0.02 : 0.02;
+      fseg(win.c, win.y + win.h / 2, win.w + 0.1, 0.08, off); // head
+      fseg(win.c, win.y - win.h / 2, win.w + 0.1, 0.08, off); // sill rail
+      fseg(win.c - win.w / 2, win.y, 0.08, win.h, off); // jambs
+      fseg(win.c + win.w / 2, win.y, 0.08, win.h, off);
+      fseg(win.c, win.y, 0.055, win.h, off); // centre mullion
+      fseg(win.c, win.y + 0.18, win.w, 0.05, off); // transom
+      // concrete sill + lintel proud of the wall
+      if (win.axis === "x") {
+        walls.push({ p: [win.c, win.y - win.h / 2 - 0.03, win.fixed + Math.sign(win.fixed) * 0.05], s: [win.w + 0.26, 0.07, 0.3] });
+        walls.push({ p: [win.c, win.y + win.h / 2 + 0.07, win.fixed + Math.sign(win.fixed) * 0.03], s: [win.w + 0.2, 0.13, 0.24] });
+      } else {
+        const side = Math.sign(win.fixed);
+        walls.push({ p: [win.fixed + side * 0.05, win.y - win.h / 2 - 0.03, win.c], s: [0.3, 0.07, win.w + 0.26] });
+        walls.push({ p: [win.fixed + side * 0.03, win.y + win.h / 2 + 0.07, win.c], s: [0.24, 0.13, win.w + 0.2] });
+      }
     }
-    return list;
+
+    /* Front sun-shade fins between piers. */
+    if (index >= 1) {
+      for (const x of [-4.9, -2.5, 0, 2.5, 4.9]) {
+        walls.push({ p: [x, 1.62, 5.62], s: [0.1, 2.55, 0.36] });
+      }
+    }
+
+    /* Balconies (front, upper floors) with slab + railing geometry targets. */
+    const balconySlabs: Seg[] = [];
+    if (index >= 1) {
+      for (const bx of [-3.7, 3.7]) {
+        balconySlabs.push({ p: [bx, 0.1, 6.12], s: [3.3, 0.18, 1.35] });
+        frames.push({ p: [bx, 1.08, 6.76], s: [3.3, 0.06, 0.06] });
+        frames.push({ p: [bx - 1.62, 1.08, 6.12], s: [0.06, 0.06, 1.3] });
+        frames.push({ p: [bx + 1.62, 1.08, 6.12], s: [0.06, 0.06, 1.3] });
+        for (let x = bx - 1.55; x <= bx + 1.56; x += 0.31) {
+          frames.push({ p: [x, 0.62, 6.76], s: [0.035, 0.88, 0.035] });
+        }
+        for (const sx of [bx - 1.62, bx + 1.62]) {
+          for (let z = 5.6; z <= 6.7; z += 0.31) {
+            frames.push({ p: [sx, 0.62, z], s: [0.035, 0.88, 0.035] });
+          }
+        }
+      }
+    }
+
+    return { walls, frames, windows, balconySlabs };
   }, [index]);
 
   return (
@@ -244,63 +371,138 @@ function Floor({
       {/* slab & edge */}
       <mesh position={[0, -0.11, 0]} receiveShadow castShadow={quality === "high"}>
         <boxGeometry args={[BUILDING_WIDTH, 0.22, BUILDING_DEPTH]} />
-        <meshStandardMaterial ref={slabMat} color={COLORS.slab} roughness={0.92} transparent />
+        <meshStandardMaterial ref={slabMat} map={concreteTex} color="#ddd6c6" roughness={0.94} transparent />
       </mesh>
-      <mesh position={[0, 0.18, 5.5]}>
-        <boxGeometry args={[BUILDING_WIDTH, 0.4, 0.16]} />
-        <meshStandardMaterial color={COLORS.slabEdge} roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 0.18, -5.5]}>
-        <boxGeometry args={[BUILDING_WIDTH, 0.4, 0.16]} />
-        <meshStandardMaterial color={COLORS.slabEdge} roughness={0.9} />
-      </mesh>
-      <mesh position={[8, 0.18, 0]}>
-        <boxGeometry args={[0.16, 0.4, BUILDING_DEPTH]} />
-        <meshStandardMaterial color={COLORS.slabEdge} roughness={0.9} />
-      </mesh>
-      <mesh position={[-8, 0.18, 0]}>
-        <boxGeometry args={[0.16, 0.4, BUILDING_DEPTH]} />
-        <meshStandardMaterial color={COLORS.slabEdge} roughness={0.9} />
+      {[
+        { p: [0, 0.18, 5.5] as const, a: [BUILDING_WIDTH, 0.4, 0.16] as const },
+        { p: [0, 0.18, -5.5] as const, a: [BUILDING_WIDTH, 0.4, 0.16] as const },
+        { p: [8, 0.18, 0] as const, a: [0.16, 0.4, BUILDING_DEPTH] as const },
+        { p: [-8, 0.18, 0] as const, a: [0.16, 0.4, BUILDING_DEPTH] as const },
+      ].map((edge, i) => (
+        <mesh key={i} position={[edge.p[0], edge.p[1], edge.p[2]]}>
+          <boxGeometry args={[edge.a[0], edge.a[1], edge.a[2]]} />
+          <meshStandardMaterial map={concreteTex} color="#cfc8b8" roughness={0.92} />
+        </mesh>
+      ))}
+
+      {/* vitrified tile floor finish */}
+      <mesh position={[0, 0.025, 0]} receiveShadow>
+        <boxGeometry args={[BUILDING_WIDTH - 0.36, 0.05, BUILDING_DEPTH - 0.36]} />
+        <meshStandardMaterial map={tileTex} roughness={0.32} metalness={0.04} envMapIntensity={0.75} />
       </mesh>
 
-      {/* glass */}
-      <Instances limit={panes.length} range={panes.length}>
-        <boxGeometry args={[1.54, 2.5, 0.035]} />
+      {/* solid plaster walls with punched openings */}
+      <Instances limit={facade.walls.length} range={facade.walls.length}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial
+          ref={wallMat}
+          map={plasterTex}
+          bumpMap={plasterTex}
+          bumpScale={0.6}
+          color="#e6dfd0"
+          roughness={0.94}
+          transparent
+        />
+        {facade.walls.map((seg, i) => (
+          <Instance key={i} position={seg.p} scale={seg.s} />
+        ))}
+      </Instances>
+
+      {/* balcony slabs share the wall material so they fade in x-ray/cutaway */}
+      {facade.balconySlabs.map((seg, i) => (
+        <mesh key={i} position={seg.p}>
+          <boxGeometry args={[seg.s[0], seg.s[1], seg.s[2]]} />
+          <meshStandardMaterial map={concreteTex} color="#d5cec0" roughness={0.9} />
+        </mesh>
+      ))}
+
+      {/* aluminium window frames / mullions / balcony railings */}
+      <Instances limit={facade.frames.length} range={facade.frames.length}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial
+          ref={frameMat}
+          color="#59605d"
+          metalness={0.68}
+          roughness={0.42}
+          transparent
+        />
+        {facade.frames.map((seg, i) => (
+          <Instance key={i} position={seg.p} scale={seg.s} />
+        ))}
+      </Instances>
+
+      {/* reflective glazing */}
+      <Instances limit={facade.windows.length} range={facade.windows.length}>
+        <boxGeometry args={[1, 1, 0.035]} />
         <meshStandardMaterial
           ref={glass}
-          color={COLORS.glass}
-          metalness={0.15}
-          roughness={0.08}
+          color="#84a7b8"
+          metalness={0.12}
+          roughness={0.06}
           transparent
-          opacity={0.3}
+          opacity={0.5}
           depthWrite={false}
-          envMapIntensity={1.4}
+          envMapIntensity={2.1}
         />
-        {panes.map((pane, i) => (
-          <Instance key={i} position={pane.position} rotation={pane.rotation} />
+        {facade.windows.map((win, i) => (
+          <Instance
+            key={i}
+            position={[win.axis === "x" ? win.c : win.fixed, win.y, win.axis === "x" ? win.fixed : win.c]}
+            rotation={[0, win.ry, 0]}
+            scale={[win.w, win.h, 1]}
+          />
         ))}
       </Instances>
 
-      {/* mullions */}
-      <Instances limit={mullions.length} range={mullions.length}>
-        <boxGeometry args={[0.055, 2.55, 0.1]} />
-        <meshStandardMaterial color={COLORS.steel} metalness={0.55} roughness={0.45} />
-        {mullions.map((m, i) => (
-          <Instance key={i} position={m.position} rotation={m.rotation} />
-        ))}
-      </Instances>
+      {/* external AC outdoor units + downpipe (upper floors) */}
+      {index >= 1 && (
+        <group>
+          {[-1.3, 4.9].map((x) => (
+            <group key={x} position={[x, 0.62, 5.74]}>
+              <mesh castShadow={quality === "high"}>
+                <boxGeometry args={[0.92, 0.62, 0.34]} />
+                <meshStandardMaterial color="#ccd0c9" metalness={0.35} roughness={0.5} />
+              </mesh>
+              <mesh position={[0, 0, 0.18]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.21, 0.21, 0.03, 24]} />
+                <meshStandardMaterial color="#2e3230" metalness={0.4} roughness={0.6} />
+              </mesh>
+              <mesh position={[0, 0.38, 0.05]}>
+                <boxGeometry args={[0.96, 0.05, 0.4]} />
+                <meshStandardMaterial color="#9aa09a" metalness={0.5} roughness={0.45} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[7.74, 1.6, 5.6]}>
+            <cylinderGeometry args={[0.055, 0.055, FLOOR_HEIGHT, 10]} />
+            <meshStandardMaterial color="#9aa09c" metalness={0.45} roughness={0.45} />
+          </mesh>
+        </group>
+      )}
 
-      {/* mid transom */}
-      <mesh position={[0, 1.6, 5.47]}>
-        <boxGeometry args={[BUILDING_WIDTH, 0.045, 0.07]} />
-        <meshStandardMaterial color={COLORS.steel} metalness={0.5} roughness={0.5} />
-      </mesh>
-      <mesh position={[0, 1.6, -5.47]}>
-        <boxGeometry args={[BUILDING_WIDTH, 0.045, 0.07]} />
-        <meshStandardMaterial color={COLORS.steel} metalness={0.5} roughness={0.5} />
-      </mesh>
+      {/* entrance: glazed double doors + signage band (ground floor) */}
+      {index === 0 && (
+        <group>
+          {[-0.64, 0.64].map((x) => (
+            <mesh key={x} position={[x, 1.22, 5.44]}>
+              <boxGeometry args={[1.18, 2.44, 0.05]} />
+              <meshStandardMaterial color="#8fa9b5" metalness={0.15} roughness={0.08} transparent opacity={0.42} depthWrite={false} envMapIntensity={1.8} />
+            </mesh>
+          ))}
+          {[-0.14, 0.14].map((x) => (
+            <mesh key={x} position={[x, 1.15, 5.52]}>
+              <cylinderGeometry args={[0.025, 0.025, 0.85, 10]} />
+              <meshStandardMaterial color="#b9beba" metalness={0.85} roughness={0.28} />
+            </mesh>
+          ))}
+          <mesh position={[0, 2.84, 5.55]}>
+            <boxGeometry args={[5.5, 0.78, 0.12]} />
+            <meshStandardMaterial map={signTex} roughness={0.55} metalness={0.15} />
+          </mesh>
+        </group>
+      )}
 
-      <Interior index={index} active={active} quality={quality} />
+      <Interior index={index} active={active} quality={quality} mode={mode} />
       {index === 0 && <GroundRoom />}
 
       <ElectricalFloor index={index} active={active} />
@@ -319,9 +521,21 @@ function Floor({
 /*  Interior                                                           */
 /* ------------------------------------------------------------------ */
 
-function Interior({ index, active, quality }: { index: number; active: SystemId | null; quality: "low" | "high" }) {
+function Interior({
+  index,
+  active,
+  quality,
+  mode,
+}: {
+  index: number;
+  active: SystemId | null;
+  quality: "low" | "high";
+  mode: BuildingMode;
+}) {
   const automation = active === "automation";
   const light = automation ? 1.5 : 0.85;
+  const partitionOpacity =
+    mode === "xray" || mode === "cutaway" || mode === "transparent" ? 0.22 : mode === "structural" ? 0.5 : 1;
 
   const lights = [
     [-5.9, 2.98, 2.0], [-2.4, 2.98, 2.0], [1.0, 2.98, 2.0], [4.4, 2.98, 2.0],
@@ -370,25 +584,198 @@ function Interior({ index, active, quality }: { index: number; active: SystemId 
       {/* partitions */}
       {index > 0 && (
         <>
-          <mesh position={[0.7, 1.25, -1.9]} castShadow={quality === "high"}>
-            <boxGeometry args={[3.2, 2.5, 0.07]} />
-            <meshStandardMaterial color={COLORS.interior} roughness={0.9} />
-          </mesh>
-          <mesh position={[5.1, 1.25, -1.9]} castShadow={quality === "high"}>
-            <boxGeometry args={[3.7, 2.5, 0.07]} />
-            <meshStandardMaterial color={COLORS.interior} roughness={0.9} />
-          </mesh>
-          <mesh position={[4.6, 1.25, -0.85]}>
-            <boxGeometry args={[0.07, 2.5, 2.1]} />
-            <meshStandardMaterial color={COLORS.interior} roughness={0.9} />
-          </mesh>
+          {[
+            { p: [0.7, 1.25, -1.9] as const, a: [3.2, 2.5, 0.07] as const },
+            { p: [5.1, 1.25, -1.9] as const, a: [3.7, 2.5, 0.07] as const },
+            { p: [4.6, 1.25, -0.85] as const, a: [0.07, 2.5, 2.1] as const },
+          ].map((w, i) => (
+            <mesh key={i} position={[w.p[0], w.p[1], w.p[2]]} castShadow={quality === "high"}>
+              <boxGeometry args={[w.a[0], w.a[1], w.a[2]]} />
+              <meshStandardMaterial map={plasterTex} color="#eae4d6" roughness={0.94} transparent opacity={partitionOpacity} />
+            </mesh>
+          ))}
+          {/* timber doors, one ajar */}
+          <group position={[2.35, 0, -1.9]} rotation={[0, 0.5, 0]}>
+            <mesh position={[0.45, 1.05, 0]} castShadow={quality === "high"}>
+              <boxGeometry args={[0.9, 2.1, 0.045]} />
+              <meshStandardMaterial map={woodTex} color="#b98d5f" roughness={0.62} />
+            </mesh>
+            <mesh position={[0.78, 1.05, 0.06]}>
+              <sphereGeometry args={[0.035, 10, 10]} />
+              <meshStandardMaterial color="#b9beba" metalness={0.85} roughness={0.3} />
+            </mesh>
+          </group>
         </>
       )}
+
+      {/* furnished zones */}
+      <>
+        {/* lounge: rug, sofa, coffee table, floor lamp */}
+        <mesh position={[-5.1, 0.065, 3.0]} receiveShadow>
+          <boxGeometry args={[3.4, 0.02, 2.3]} />
+          <meshStandardMaterial color="#9a8a70" roughness={1} />
+        </mesh>
+        <group position={[-5.2, 0, 3.2]} rotation={[0, 0.1, 0]}>
+          <RoundedBox args={[2.3, 0.48, 0.95]} radius={0.07} smoothness={3} position={[0, 0.36, 0]} castShadow={quality === "high"}>
+            <meshStandardMaterial color="#68705f" roughness={0.96} />
+          </RoundedBox>
+          <RoundedBox args={[2.3, 0.62, 0.24]} radius={0.07} smoothness={3} position={[0, 0.78, -0.38]} castShadow={quality === "high"}>
+            <meshStandardMaterial color="#626b5a" roughness={0.96} />
+          </RoundedBox>
+          {[-1.04, 1.04].map((x) => (
+            <RoundedBox key={x} args={[0.24, 0.34, 0.95]} radius={0.06} smoothness={3} position={[x, 0.72, 0]}>
+              <meshStandardMaterial color="#5d6657" roughness={0.96} />
+            </RoundedBox>
+          ))}
+          {[-0.55, 0.55].map((x) => (
+            <RoundedBox key={x} args={[1.0, 0.16, 0.8]} radius={0.06} smoothness={3} position={[x, 0.64, 0.03]}>
+              <meshStandardMaterial color="#757e6c" roughness={0.97} />
+            </RoundedBox>
+          ))}
+        </group>
+        <group position={[-5.15, 0, 2.0]} rotation={[0, 0.35, 0]}>
+          <mesh position={[0, 0.42, 0]} castShadow={quality === "high"}>
+            <boxGeometry args={[1.25, 0.05, 0.62]} />
+            <meshStandardMaterial map={woodTex} color="#a87f57" roughness={0.55} />
+          </mesh>
+          <mesh position={[0.18, 0.465, 0.05]} rotation={[0, 0.4, 0]}>
+            <boxGeometry args={[0.34, 0.015, 0.26]} />
+            <meshStandardMaterial color="#ece9e0" roughness={0.8} />
+          </mesh>
+        </group>
+        <group position={[-3.55, 0, 3.5]}>
+          <mesh position={[0, 0.8, 0]}>
+            <cylinderGeometry args={[0.025, 0.025, 1.6, 10]} />
+            <meshStandardMaterial color="#3c4040" metalness={0.7} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 1.62, 0]}>
+            <cylinderGeometry args={[0.16, 0.22, 0.3, 20, 1, true]} />
+            <meshStandardMaterial color="#e8dcc2" emissive="#ffcf96" emissiveIntensity={0.55} roughness={0.9} side={THREE.DoubleSide} />
+          </mesh>
+        </group>
+
+        {/* conference table + chairs */}
+        <group position={[5.3, 0, -3.5]}>
+          <RoundedBox args={[3.1, 0.09, 1.45]} radius={0.03} smoothness={2} position={[0, 0.74, 0]} castShadow={quality === "high"}>
+            <meshStandardMaterial map={woodTex} color="#9c7a55" roughness={0.5} />
+          </RoundedBox>
+          {[-1.3, 1.3].map((x) => (
+            <mesh key={x} position={[x, 0.36, 0]}>
+              <boxGeometry args={[0.08, 0.72, 1.15]} />
+              <meshStandardMaterial color="#4a4f4a" metalness={0.5} roughness={0.45} />
+            </mesh>
+          ))}
+          {[-1.0, 0, 1.0].map((x) => (
+            <group key={x}>
+              {[-1, 1].map((s) => (
+                <group key={s} position={[x, 0, s * 1.18]} rotation={[0, s > 0 ? Math.PI : 0, 0]}>
+                  <mesh position={[0, 0.46, 0]} castShadow={quality === "high"}>
+                    <boxGeometry args={[0.52, 0.05, 0.48]} />
+                    <meshStandardMaterial color="#3e4442" roughness={0.7} />
+                  </mesh>
+                  <mesh position={[0, 0.78, -0.22]}>
+                    <boxGeometry args={[0.52, 0.6, 0.05]} />
+                    <meshStandardMaterial color="#454b48" roughness={0.7} />
+                  </mesh>
+                </group>
+              ))}
+            </group>
+          ))}
+        </group>
+
+        {index === 1 && (
+          <group position={[5.7, 0, 3.3]} rotation={[0, -0.08, 0]}>
+            <mesh position={[0, 0.72, -1.12]} castShadow={quality === "high"}>
+              <boxGeometry args={[1.65, 1.05, 0.09]} />
+              <meshStandardMaterial map={woodTex} color="#8a6849" roughness={0.6} />
+            </mesh>
+            <mesh position={[0, 0.28, 0]} castShadow={quality === "high"}>
+              <boxGeometry args={[1.6, 0.32, 2.25]} />
+              <meshStandardMaterial map={woodTex} color="#977550" roughness={0.62} />
+            </mesh>
+            <RoundedBox args={[1.5, 0.24, 2.12]} radius={0.06} smoothness={3} position={[0, 0.54, 0]}>
+              <meshStandardMaterial color="#e9e5db" roughness={0.95} />
+            </RoundedBox>
+            <mesh position={[0, 0.66, 0.32]}>
+              <boxGeometry args={[1.52, 0.08, 1.35]} />
+              <meshStandardMaterial color="#77856f" roughness={0.97} />
+            </mesh>
+            {[-0.4, 0.4].map((x) => (
+              <RoundedBox key={x} args={[0.58, 0.15, 0.38]} radius={0.06} smoothness={3} position={[x, 0.72, -0.8]}>
+                <meshStandardMaterial color="#f2efe6" roughness={0.95} />
+              </RoundedBox>
+            ))}
+          </group>
+        )}
+
+        {index === 3 && (
+          <group position={[-6.1, 0, -4.55]}>
+            <mesh position={[0, 0.46, 0.3]} castShadow={quality === "high"}>
+              <boxGeometry args={[3.4, 0.92, 0.66]} />
+              <meshStandardMaterial color="#cfc9bb" roughness={0.55} metalness={0.08} />
+            </mesh>
+            <mesh position={[0, 0.95, 0.32]}>
+              <boxGeometry args={[3.5, 0.05, 0.72]} />
+              <meshStandardMaterial color="#3f4442" roughness={0.35} />
+            </mesh>
+            <mesh position={[-0.9, 0.99, 0.32]}>
+              <boxGeometry args={[0.8, 0.02, 0.45]} />
+              <meshStandardMaterial color="#8d979c" metalness={0.8} roughness={0.3} />
+            </mesh>
+            {[-0.35, 0.15].map((x) => (
+              <mesh key={x} position={[x + 0.9, 0.985, 0.32]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.13, 0.13, 0.015, 24]} />
+                <meshStandardMaterial color="#191c1c" roughness={0.35} />
+              </mesh>
+            ))}
+            <mesh position={[0, 2.05, 0.18]}>
+              <boxGeometry args={[3.4, 0.75, 0.36]} />
+              <meshStandardMaterial map={woodTex} color="#b08a5e" roughness={0.6} />
+            </mesh>
+            <group position={[2.25, 0, 0.35]}>
+              <mesh position={[0, 0.95, 0]} castShadow={quality === "high"}>
+                <boxGeometry args={[0.85, 1.9, 0.7]} />
+                <meshStandardMaterial color="#b9beb9" metalness={0.65} roughness={0.35} />
+              </mesh>
+              <mesh position={[-0.3, 1.05, 0.37]}>
+                <boxGeometry args={[0.05, 0.6, 0.03]} />
+                <meshStandardMaterial color="#6d7470" metalness={0.8} roughness={0.3} />
+              </mesh>
+            </group>
+          </group>
+        )}
+
+        {index === 2 && (
+          <group position={[-7.55, 0, 0.6]} rotation={[0, Math.PI / 2, 0]}>
+            <mesh position={[0, 1.05, 0]} castShadow={quality === "high"}>
+              <boxGeometry args={[2.5, 2.1, 0.34]} />
+              <meshStandardMaterial map={woodTex} color="#7d5c3e" roughness={0.62} />
+            </mesh>
+            {[0.45, 1.05, 1.65].map((y) => (
+              <mesh key={y} position={[0, y, 0.2]}>
+                <boxGeometry args={[2.3, 0.04, 0.06]} />
+                <meshStandardMaterial color="#5d4630" roughness={0.6} />
+              </mesh>
+            ))}
+            {Array.from({ length: 20 }, (_, i) => {
+              const shelf = Math.floor(i / 7);
+              const x = -0.95 + (i % 7) * 0.3 + (i % 3) * 0.03;
+              const tones = ["#7a4a3a", "#44586b", "#6d7a5a", "#8a7a52", "#54475f", "#935f43"];
+              return (
+                <mesh key={i} position={[x, 0.72 + shelf * 0.6, 0.2]}>
+                  <boxGeometry args={[0.16, 0.42 + (i % 4) * 0.04, 0.05]} />
+                  <meshStandardMaterial color={tones[i % tones.length]} roughness={0.85} />
+                </mesh>
+              );
+            })}
+          </group>
+        )}
+      </>
 
       {/* desks */}
       <Instances limit={desks.length} range={desks.length}>
         <boxGeometry args={[1.3, 0.055, 0.66]} />
-        <meshStandardMaterial color={COLORS.wood} roughness={0.6} />
+        <meshStandardMaterial map={woodTex} color="#c09a6d" roughness={0.58} />
         {desks.map(([x, z], i) => (
           <Instance key={i} position={[x, 0.74, z]} />
         ))}
@@ -467,6 +854,12 @@ function GroundRoom() {
         <boxGeometry args={[2.5, 0.04, 0.02]} />
         <meshStandardMaterial color={COLORS.accent} emissive={COLORS.accent} emissiveIntensity={0.35} />
       </mesh>
+      {Array.from({ length: 9 }, (_, i) => -0.35 + i * 0.39).map((x) => (
+        <mesh key={x} position={[x, 1.5, 0.575]}>
+          <boxGeometry args={[0.09, 2.7, 0.04]} />
+          <meshStandardMaterial map={woodTex} color="#a87f57" roughness={0.6} />
+        </mesh>
+      ))}
       {/* seating */}
       <mesh position={[4.7, 0.3, 3.5]} castShadow>
         <boxGeometry args={[1.7, 0.5, 0.72]} />
@@ -1101,7 +1494,7 @@ function Roof({ exploded, focusedFloor, quality }: { exploded: boolean; focusedF
     <group ref={group} position={[0, baseY, 0]}>
       <mesh position={[0, 0.1, 0]} receiveShadow>
         <boxGeometry args={[BUILDING_WIDTH, 0.2, BUILDING_DEPTH]} />
-        <meshStandardMaterial color="#c9c3b6" roughness={0.95} />
+        <meshStandardMaterial map={concreteTex} color="#c6bda9" roughness={0.95} />
       </mesh>
       {[
         [0, 0.55, 5.44, 16.1, 0.7, 0.2],
@@ -1308,25 +1701,111 @@ function Hotspot({
 /*  Site                                                               */
 /* ------------------------------------------------------------------ */
 
-function Tree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+const canopyGeos = new Map<number, THREE.BufferGeometry>();
+function canopyGeo(seed: number) {
+  const existing = canopyGeos.get(seed);
+  if (existing) return existing;
+  const geo = new THREE.SphereGeometry(1, 20, 16);
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const n =
+      Math.sin(v.x * 5.1 + seed) * 0.08 +
+      Math.sin(v.y * 6.3 + seed * 2.1) * 0.07 +
+      Math.sin(v.z * 4.4 + seed * 3.7) * 0.08;
+    v.multiplyScalar(1 + n);
+    pos.setXYZ(i, v.x, v.y * 0.86, v.z);
+  }
+  geo.computeVertexNormals();
+  canopyGeos.set(seed, geo);
+  return geo;
+}
+
+function Tree({
+  position,
+  scale = 1,
+  seed = 1,
+}: {
+  position: [number, number, number];
+  scale?: number;
+  seed?: number;
+}) {
   return (
     <group position={position} scale={scale}>
-      <mesh position={[0, 0.7, 0]} castShadow>
-        <cylinderGeometry args={[0.09, 0.13, 1.4, 8]} />
+      <mesh position={[0, 0.75, 0]} castShadow>
+        <cylinderGeometry args={[0.09, 0.16, 1.5, 10]} />
         <meshStandardMaterial color={COLORS.trunk} roughness={0.95} />
       </mesh>
-      <mesh position={[0, 1.85, 0]} castShadow>
-        <icosahedronGeometry args={[0.95, 0]} />
-        <meshStandardMaterial color={COLORS.leaf} roughness={0.95} flatShading />
+      <mesh position={[0.3, 1.55, 0.08]} rotation={[0, 0, -0.7]} castShadow>
+        <cylinderGeometry args={[0.045, 0.07, 0.9, 8]} />
+        <meshStandardMaterial color={COLORS.trunk} roughness={0.95} />
       </mesh>
-      <mesh position={[0.42, 2.35, 0.18]} castShadow>
-        <icosahedronGeometry args={[0.62, 0]} />
-        <meshStandardMaterial color={COLORS.leafDark} roughness={0.95} flatShading />
+      <mesh position={[-0.28, 1.5, -0.06]} rotation={[0.2, 0, 0.65]} castShadow>
+        <cylinderGeometry args={[0.04, 0.065, 0.85, 8]} />
+        <meshStandardMaterial color={COLORS.trunk} roughness={0.95} />
       </mesh>
-      <mesh position={[-0.4, 2.28, -0.22]}>
-        <icosahedronGeometry args={[0.55, 0]} />
-        <meshStandardMaterial color={COLORS.leaf} roughness={0.95} flatShading />
+      <mesh
+        position={[0, 2.05, 0]}
+        scale={[1.05, 0.95, 1.05]}
+        geometry={canopyGeo(seed)}
+        castShadow
+      >
+        <meshStandardMaterial color="#7e8f76" roughness={0.98} map={leafTex} />
       </mesh>
+      <mesh
+        position={[0.55, 2.55, 0.2]}
+        scale={[0.68, 0.6, 0.68]}
+        geometry={canopyGeo(seed + 10)}
+        castShadow
+      >
+        <meshStandardMaterial color="#6d7f66" roughness={0.98} map={leafTex} />
+      </mesh>
+      <mesh
+        position={[-0.52, 2.45, -0.25]}
+        scale={[0.6, 0.55, 0.6]}
+        geometry={canopyGeo(seed + 20)}
+      >
+        <meshStandardMaterial color="#85987a" roughness={0.98} map={leafTex} />
+      </mesh>
+    </group>
+  );
+}
+
+function Car({
+  position,
+  ry,
+  color,
+}: {
+  position: [number, number, number];
+  ry: number;
+  color: string;
+}) {
+  return (
+    <group position={position} rotation={[0, ry, 0]}>
+      <RoundedBox args={[4.25, 0.58, 1.78]} radius={0.14} smoothness={4} position={[0, 0.58, 0]} castShadow>
+        <meshStandardMaterial color={color} metalness={0.55} roughness={0.34} envMapIntensity={1.1} />
+      </RoundedBox>
+      <RoundedBox args={[2.25, 0.52, 1.62]} radius={0.16} smoothness={4} position={[-0.25, 1.08, 0]} castShadow>
+        <meshStandardMaterial color="#20282c" metalness={0.2} roughness={0.12} envMapIntensity={1.6} />
+      </RoundedBox>
+      {[
+        [-1.45, 0.82],
+        [1.45, 0.82],
+        [-1.45, -0.82],
+        [1.45, -0.82],
+      ].map(([x, z], i) => (
+        <mesh key={i} position={[x, 0.34, z]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.34, 0.34, 0.22, 20]} />
+          <meshStandardMaterial color="#17191a" roughness={0.85} />
+        </mesh>
+      ))}
+      {[0.68, -0.68].map((z) => (
+        <mesh key={z} position={[2.13, 0.62, z]} rotation={[0, Math.PI / 2, 0]}>
+          <boxGeometry args={[0.05, 0.14, 0.42]} />
+          <meshStandardMaterial color="#e8e2c8" emissive="#ffdf9e" emissiveIntensity={0.25} roughness={0.3} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -1334,11 +1813,24 @@ function Tree({ position, scale = 1 }: { position: [number, number, number]; sca
 function Site({
   quality,
   faded,
+  evening,
 }: {
   quality: "low" | "high";
   faded: boolean;
+  evening: boolean;
 }) {
   const groundOpacity = faded ? 0.16 : 1;
+  const neighbours = useMemo(
+    () => [
+      { p: [-46, 6, -8] as const, s: [14, 13, 12] as const, tex: facadeTex(101, "#cbbfa8", 5, 7) },
+      { p: [-48, 5, 18] as const, s: [12, 10.5, 11] as const, tex: facadeTex(211, "#bfb4a0", 4, 6) },
+      { p: [47, 8, -16] as const, s: [15, 17, 13] as const, tex: facadeTex(307, "#cfc3ae", 6, 7) },
+      { p: [52, 6, 14] as const, s: [13, 12.5, 11] as const, tex: facadeTex(401, "#c2b6a2", 5, 6) },
+      { p: [-24, 9, -44] as const, s: [16, 19, 13] as const, tex: facadeTex(503, "#d2c8b4", 7, 7) },
+      { p: [24, 7, -45] as const, s: [14, 15, 12] as const, tex: facadeTex(601, "#c9bda6", 6, 7) },
+    ],
+    [],
+  );
   return (
     <group>
       <mesh position={[0, -0.51, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -1348,7 +1840,7 @@ function Site({
 
       <mesh position={[0, -0.2, 1.2]} receiveShadow>
         <boxGeometry args={[25, 0.4, 21]} />
-        <meshStandardMaterial color="#ddd7ca" roughness={0.95} transparent opacity={faded ? 0.25 : 1} depthWrite={!faded} />
+        <meshStandardMaterial map={tileTex} color="#d8d0bf" roughness={0.85} transparent opacity={faded ? 0.25 : 1} depthWrite={!faded} />
       </mesh>
 
       {/* entrance steps */}
@@ -1375,13 +1867,150 @@ function Site({
         </mesh>
       ))}
 
+      {/* road, footpath and markings */}
+      <mesh position={[0, -0.47, 16.2]} receiveShadow>
+        <boxGeometry args={[160, 0.07, 7.2]} />
+        <meshStandardMaterial map={asphaltTex} color="#9aa0a3" roughness={0.96} />
+      </mesh>
+      <mesh position={[0, -0.44, 12.15]} receiveShadow>
+        <boxGeometry args={[160, 0.14, 1.9]} />
+        <meshStandardMaterial map={concreteTex} color="#c9c2b2" roughness={0.94} />
+      </mesh>
+      <mesh position={[0, -0.42, 13.05]}>
+        <boxGeometry args={[160, 0.03, 0.16]} />
+        <meshStandardMaterial color="#ddd8ca" roughness={0.8} />
+      </mesh>
+      {Array.from({ length: 21 }, (_, i) => -40 + i * 4).map((x) => (
+        <mesh key={x} position={[x, -0.425, 16.2]}>
+          <boxGeometry args={[2.1, 0.015, 0.15]} />
+          <meshStandardMaterial color="#e3ddcc" roughness={0.75} />
+        </mesh>
+      ))}
+
+      {/* compound wall + sliding gate */}
+      <group>
+        {[
+          { p: [-12.3, 0.85, 1.2] as const, a: [0.25, 1.7, 20.8] as const },
+          { p: [12.3, 0.85, 1.2] as const, a: [0.25, 1.7, 20.8] as const },
+          { p: [0, 0.85, -9.2] as const, a: [24.6, 1.7, 0.25] as const },
+          { p: [-7.3, 0.85, 11.55] as const, a: [10, 1.7, 0.25] as const },
+          { p: [7.3, 0.85, 11.55] as const, a: [10, 1.7, 0.25] as const },
+        ].map((w, i) => (
+          <group key={i}>
+            <mesh position={[w.p[0], w.p[1], w.p[2]]} castShadow={quality === "high"}>
+              <boxGeometry args={[w.a[0], w.a[1], w.a[2]]} />
+              <meshStandardMaterial map={plasterTex} color="#d9d0bd" roughness={0.95} />
+            </mesh>
+            <mesh position={[w.p[0], 1.76, w.p[2]]}>
+              <boxGeometry args={[w.a[0] === 0.25 ? 0.38 : w.a[0] + 0.06, 0.12, w.a[2] === 0.25 ? 0.38 : w.a[2] + 0.06]} />
+              <meshStandardMaterial map={concreteTex} color="#c6bda8" roughness={0.9} />
+            </mesh>
+          </group>
+        ))}
+        {[-2.35, 2.35].map((x) => (
+          <group key={x} position={[x, 0, 11.55]}>
+            <mesh position={[0, 1.0, 0]} castShadow={quality === "high"}>
+              <boxGeometry args={[0.52, 2.0, 0.52]} />
+              <meshStandardMaterial map={concreteTex} color="#cbc2ae" roughness={0.9} />
+            </mesh>
+            <mesh position={[0, 2.06, 0]}>
+              <boxGeometry args={[0.66, 0.12, 0.66]} />
+              <meshStandardMaterial map={concreteTex} color="#b7ae99" roughness={0.9} />
+            </mesh>
+          </group>
+        ))}
+        <group position={[1.15, 0, 11.55]}>
+          {[0, 1].map((r) => (
+            <mesh key={r} position={[0, r === 0 ? 0.18 : 1.5, 0]}>
+              <boxGeometry args={[3.7, 0.08, 0.06]} />
+              <meshStandardMaterial color="#33383a" metalness={0.65} roughness={0.45} />
+            </mesh>
+          ))}
+          {Array.from({ length: 13 }, (_, i) => -1.8 + i * 0.3).map((x) => (
+            <mesh key={x} position={[x, 0.84, 0]}>
+              <boxGeometry args={[0.045, 1.36, 0.045]} />
+              <meshStandardMaterial color="#3d4345" metalness={0.65} roughness={0.45} />
+            </mesh>
+          ))}
+        </group>
+      </group>
+
+      {/* parking bay + cars */}
+      <group>
+        <mesh position={[10.5, 0.02, -1]} receiveShadow>
+          <boxGeometry args={[2.9, 0.04, 12.5]} />
+          <meshStandardMaterial map={asphaltTex} color="#8f9598" roughness={0.95} />
+        </mesh>
+        {[-6.2, -3.4, -0.6, 2.2, 5.0].map((z) => (
+          <mesh key={z} position={[10.5, 0.045, z]}>
+            <boxGeometry args={[2.7, 0.012, 0.1]} />
+            <meshStandardMaterial color="#e3ddcc" roughness={0.8} />
+          </mesh>
+        ))}
+        <Car position={[10.5, 0, -2.0]} ry={Math.PI / 2} color="#7d8a94" />
+        <Car position={[10.5, 0, 3.6]} ry={-Math.PI / 2} color="#8a4f3d" />
+      </group>
+
+      {/* neighbouring buildings */}
+      <group>
+        {neighbours.map((b, i) => (
+          <group key={i} position={[b.p[0], 0, b.p[2]]}>
+            <mesh position={[0, b.p[1] - 0.5, 0]}>
+              <boxGeometry args={[b.s[0], b.s[1], b.s[2]]} />
+              <meshStandardMaterial map={b.tex} roughness={0.92} />
+            </mesh>
+            <mesh position={[0, b.p[1] + b.s[1] / 2 - 0.44, 0]}>
+              <boxGeometry args={[b.s[0] + 0.25, 0.22, b.s[2] + 0.25]} />
+              <meshStandardMaterial map={concreteTex} color="#bfb6a4" roughness={0.92} />
+            </mesh>
+            {i % 2 === 0 && (
+              <mesh position={[b.s[0] * 0.28, b.p[1] + b.s[1] / 2 + 0.45, 0]} castShadow={quality === "high"}>
+                <cylinderGeometry args={[0.95, 0.95, 1.25, 20]} />
+                <meshStandardMaterial color="#3a3f42" roughness={0.7} />
+              </mesh>
+            )}
+          </group>
+        ))}
+      </group>
+
+      {/* street lights */}
+      {[-15, 15].map((x) => (
+        <group key={x} position={[x, -0.4, 12.35]}>
+          <mesh position={[0, 2.6, 0]} castShadow={quality === "high"}>
+            <cylinderGeometry args={[0.055, 0.08, 5.2, 12]} />
+            <meshStandardMaterial color="#46504c" metalness={0.6} roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 5.15, 0.85]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.04, 0.04, 1.8, 10]} />
+            <meshStandardMaterial color="#46504c" metalness={0.6} roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 5.12, 1.78]}>
+            <boxGeometry args={[0.72, 0.12, 0.3]} />
+            <meshStandardMaterial
+              color="#2e3331"
+              emissive="#ffc582"
+              emissiveIntensity={evening ? 2.4 : 0}
+              roughness={0.5}
+            />
+          </mesh>
+        </group>
+      ))}
+
+      {/* entrance bollards */}
+      {[-3.4, 3.4].map((x) => (
+        <mesh key={x} position={[x, 0.45, 9.6]} castShadow={quality === "high"}>
+          <cylinderGeometry args={[0.09, 0.09, 0.9, 14]} />
+          <meshStandardMaterial color="#a9aeaa" metalness={0.8} roughness={0.32} />
+        </mesh>
+      ))}
+
       {/* trees */}
-      <Tree position={[-10.5, 0, 4.5]} scale={1.05} />
-      <Tree position={[-11.3, 0, -2.6]} scale={0.9} />
-      <Tree position={[10.6, 0, 5.6]} scale={1} />
-      <Tree position={[11.4, 0, -3.5]} scale={1.15} />
-      <Tree position={[-9.6, 0, 9.2]} scale={0.8} />
-      <Tree position={[9.7, 0, 9.7]} scale={0.85} />
+      <Tree position={[-10.5, 0, 4.5]} scale={2.2} seed={3} />
+      <Tree position={[-11.3, 0, -2.6]} scale={1.9} seed={17} />
+      <Tree position={[10.6, 0, 5.6]} scale={2.1} seed={29} />
+      <Tree position={[11.4, 0, -3.5]} scale={2.4} seed={41} />
+      <Tree position={[-9.6, 0, 9.2]} scale={1.7} seed={53} />
+      <Tree position={[9.7, 0, 9.7]} scale={1.8} seed={67} />
 
       {/* benches */}
       {[
@@ -1415,9 +2044,8 @@ function Site({
             <boxGeometry args={[1.5, 0.6, 0.9]} />
             <meshStandardMaterial color="#c3bca9" roughness={0.95} />
           </mesh>
-          <mesh position={[0, 0.5, 0]}>
-            <icosahedronGeometry args={[0.55, 0]} />
-            <meshStandardMaterial color={COLORS.leafDark} roughness={1} flatShading />
+          <mesh position={[0, 0.62, 0]} scale={[0.72, 0.6, 0.6]} geometry={canopyGeo(83 + Math.abs(x))}>
+            <meshStandardMaterial color={COLORS.leafDark} roughness={1} />
           </mesh>
         </group>
       ))}
@@ -1536,6 +2164,7 @@ interface BuildingProps {
   quality: "low" | "high";
   onSelect: SelectHandler;
   mode?: BuildingMode;
+  evening?: boolean;
 }
 
 export function Building({
@@ -1545,6 +2174,7 @@ export function Building({
   quality,
   onSelect,
   mode = "complete",
+  evening = false,
 }: BuildingProps) {
   const root = useRef<THREE.Group>(null!);
   const effectiveActive = MODE_SYSTEM[mode] ?? active;
@@ -1570,7 +2200,7 @@ export function Building({
 
   return (
     <group ref={root}>
-      <Site quality={quality} faded={groundFaded} />
+      <Site quality={quality} faded={groundFaded} evening={evening} />
       <Basement visible={showBasement} exploded={explodedEff} quality={quality} />
       {Array.from({ length: FLOOR_COUNT }, (_, i) => (
         <Floor

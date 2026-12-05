@@ -3,6 +3,7 @@ export type Quality = "low" | "high";
 export const sceneState = {
   /** 0 → 1 across the scroll story. Read inside useFrame; never triggers React renders. */
   progress: 0,
+  scrollActive: false,
   reduced: false,
   quality: "high" as Quality,
   /** Camera orbit request from the HTML controls. */

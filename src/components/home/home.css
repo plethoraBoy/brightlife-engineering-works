@@ -810,6 +810,16 @@
 
   .hero__controls {
     align-items: flex-start;
+    width: 100%;
+  }
+
+  .hero__mode-row {
+    width: 100%;
+  }
+
+  .hero__mode-select {
+    flex: 1 1 100%;
+    min-width: 0;
   }
 
   .hero__levels {
@@ -824,6 +834,7 @@
 
   .hero__buttons {
     width: 100%;
+    flex-wrap: wrap;
   }
 
   .hero__zoom {
@@ -860,7 +871,7 @@
 /* ---- Twin upgrades: modes, tour, walkthrough, evening ---- */
 
 .stage--evening {
-  background: #2b2f34;
+  background: linear-gradient(180deg, #83877f 0%, #6d7168 52%, #54584f 100%);
 }
 
 .hero__promise {

@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import type { SystemId } from "@/lib/content";
 import { systemById } from "@/lib/content";
@@ -35,17 +35,17 @@ interface HomeSceneProps {
 
 /* Camera path through the scroll story. */
 const CAMERA_STORY: { at: number; position: [number, number, number]; target: [number, number, number] }[] = [
-  { at: 0, position: [26, 17, 33], target: [0, 8.6, 0] },
+  { at: 0, position: [33, 19.5, 42], target: [0, 8.8, 0] },
   { at: 0.14, position: [14, 10.5, 18], target: [0, 8.4, 0] },
   { at: 0.3, position: [7.5, 7.5, 12], target: [0, 8.2, 0] },
   { at: 0.44, position: [3.4, 9.0, 7.5], target: [0, 8.6, 0] },
   { at: 0.6, position: [13, 15.5, 15], target: [0, 8.8, 0] },
   { at: 0.76, position: [8.4, 5.2, 10.5], target: [2.4, 3.1, 2.0] },
   { at: 0.9, position: [11, 10.5, 14], target: [0, 8.4, 0] },
-  { at: 1, position: [26, 17, 33], target: [0, 8.6, 0] },
+  { at: 1, position: [33, 19.5, 42], target: [0, 8.8, 0] },
 ];
 
-const DEFAULT_VIEW = { theta: 0.667, phi: 1.374, radius: 42.9, target: [0, 8.6, 0] as [number, number, number] };
+const DEFAULT_VIEW = { theta: 0.667, phi: 1.34, radius: 55, target: [0, 8.8, 0] as [number, number, number] };
 
 function CameraRig({
   activeSystem,
@@ -76,13 +76,13 @@ function CameraRig({
   const view = useRef({
     theta: DEFAULT_VIEW.theta,
     phi: DEFAULT_VIEW.phi,
-    radius: mobile ? 62 : DEFAULT_VIEW.radius,
+    radius: mobile ? 70 : DEFAULT_VIEW.radius,
     target: new THREE.Vector3(...DEFAULT_VIEW.target),
   });
   const goal = useRef({
     theta: DEFAULT_VIEW.theta,
     phi: DEFAULT_VIEW.phi,
-    radius: mobile ? 62 : DEFAULT_VIEW.radius,
+    radius: mobile ? 70 : DEFAULT_VIEW.radius,
     target: new THREE.Vector3(...DEFAULT_VIEW.target),
   });
   const mode = useRef<"idle" | "focus" | "drag" | "scroll">("idle");
@@ -97,7 +97,7 @@ function CameraRig({
     () => ({
       theta: DEFAULT_VIEW.theta,
       phi: DEFAULT_VIEW.phi,
-      radius: mobile ? 62 : DEFAULT_VIEW.radius,
+      radius: mobile ? 70 : DEFAULT_VIEW.radius,
       target: new THREE.Vector3(...DEFAULT_VIEW.target),
     }),
     [mobile],
@@ -114,15 +114,22 @@ function CameraRig({
     lastInteract.current = Date.now();
   };
 
+  useEffect(() => {
+    sceneState.scrollActive = scrollActive;
+  }, [scrollActive]);
+
   /* Walkthrough start / end. */
   useEffect(() => {
     walkRef.current.active = walk;
     if (walk) {
-      walkRef.current.x = 0;
-      walkRef.current.z = 4.2;
-      walkRef.current.yaw = Math.PI;
-      walkRef.current.pitch = 0;
+      walkRef.current.x = -3.4;
+      walkRef.current.z = 4.4;
+      walkRef.current.yaw = 1.72;
+      walkRef.current.pitch = -0.02;
       mode.current = "focus";
+      const startY = (focusedFloor !== null && focusedFloor < 6 ? focusedFloor * 3.2 : 0) + 1.6;
+      camera.position.set(-3.4, startY, 4.4);
+      camera.lookAt(3, startY - 0.25, 3.2);
     } else {
       goal.current = {
         theta: defaults.theta,
@@ -422,6 +429,16 @@ function CameraRig({
   return null;
 }
 
+function Exposure({ evening }: { evening: boolean }) {
+  const { gl } = useThree();
+  useEffect(() => {
+    // Intentional: exposure is a renderer-level setting, not React state.
+    // eslint-disable-next-line react-hooks/immutability
+    gl.toneMappingExposure = evening ? 1.0 : 1.14;
+  }, [gl, evening]);
+  return null;
+}
+
 function Scene({
   activeSystem,
   focusedFloor,
@@ -442,7 +459,7 @@ function Scene({
 
   return (
     <>
-      <fog attach="fog" args={[evening ? "#34383d" : "#f2efe8", 52, 135]} />
+      <fog attach="fog" args={[evening ? "#83877f" : "#f2efe8", 68, 175]} />
       <ambientLight intensity={evening ? 0.22 : 0.5} color={evening ? "#8fa3b8" : "#f4efe4"} />
       <hemisphereLight args={[evening ? "#5a6b7d" : "#e6edf0", evening ? "#4a4238" : "#c4b8a1", evening ? 0.35 : 0.75]} />
       <directionalLight
@@ -464,6 +481,13 @@ function Scene({
       />
       <directionalLight position={[-16, 10, -12]} intensity={evening ? 0.25 : 0.55} color="#bcd0d6" />
       <pointLight position={[0, 2, 5]} intensity={evening ? 42 : 12} distance={16} color="#ffe4b8" />
+      {evening && (
+        <>
+          <pointLight position={[0, 3.2, 9.5]} intensity={55} distance={22} color="#ffb87a" />
+          <pointLight position={[0, 10, 2]} intensity={26} distance={20} color="#ffca8f" />
+        </>
+      )}
+      <Exposure evening={evening} />
 
       <Environment resolution={quality === "high" ? 256 : 128} frames={1}>
         <Lightformer intensity={2.6} position={[0, 13, 0]} rotation-x={Math.PI / 2} scale={[24, 24, 1]} color="#fff5e6" />
@@ -478,6 +502,16 @@ function Scene({
         quality={quality}
         onSelect={onSelect}
         mode={mode}
+        evening={evening}
+      />
+      <ContactShadows
+        position={[0, 0.03, 1.2]}
+        opacity={evening ? 0.5 : 0.38}
+        scale={46}
+        blur={2.4}
+        far={7}
+        resolution={512}
+        color="#2e2a22"
       />
 
       <CameraRig
@@ -512,7 +546,7 @@ export default function HomeScene(props: HomeSceneProps) {
       shadows={quality === "high"}
       dpr={quality === "high" ? [1, 1.75] : [1, 1.25]}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-      camera={{ fov: mobile ? 46 : 35, near: 0.1, far: 160, position: [26, 17, 33] }}
+      camera={{ fov: mobile ? 46 : 35, near: 0.1, far: 220, position: [33, 19.5, 42] }}
       frameloop={paused ? "never" : "always"}
       onPointerMissed={onClear}
       onCreated={({ gl }) => {
