@@ -33,3 +33,5 @@ renders/final/*.blend
 *.blend1
 
 blender/__pycache__/
+
+blender/source.blend

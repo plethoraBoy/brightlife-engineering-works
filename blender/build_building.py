@@ -294,7 +294,7 @@ def box(name, loc, dims, mat, parent=None, bevel=0.015, rot=(0, 0, 0)):
         if bw > 0.001:
             mod = o.modifiers.new("bev", "BEVEL")
             mod.width = bw
-            mod.segments = 2
+            mod.segments = 4
             wn = o.modifiers.new("wn", "WEIGHTED_NORMAL")
     if mat:
         o.data.materials.append(mat)
@@ -374,7 +374,12 @@ def wall_run(parent, axis, fixed, lo, hi, wins, door_gap=False, mat=None, zbase=
             box("fr", (c + w / 2, fixed, zbase + CY), (0.08, 0.09, WH), M_ALU, parent, bevel=0.005)
             box("fr", (c, fixed, zbase + CY), (0.055, 0.06, WH), M_ALU, parent, bevel=0.003)
             box("fr", (c, fixed, zbase + CY + 0.18), (w, 0.06, 0.05), M_ALU, parent, bevel=0.003)
+            box("grille", (c, fixed, zbase + CY + 0.55), (w, 0.035, 0.04), M_ALU, parent, bevel=0.002)
+            box("grille", (c, fixed, zbase + CY - 0.55), (w, 0.035, 0.04), M_ALU, parent, bevel=0.002)
             box("glass", (c, fixed, zbase + CY), (w, 0.03, WH), M_GLASS, parent, bevel=0)
+            box("reveal", (c - w / 2 + 0.02, fixed, zbase + CY), (0.04, 0.34, WH), M_CONCRETE, parent, bevel=0.004)
+            box("reveal", (c + w / 2 - 0.02, fixed, zbase + CY), (0.04, 0.34, WH), M_CONCRETE, parent, bevel=0.004)
+            box("reveal", (c, fixed, zbase + CY + WH / 2 - 0.02), (w, 0.34, 0.04), M_CONCRETE, parent, bevel=0.004)
             box("sill", (c, fixed + (0.06 if fixed > 0 else -0.06), zbase + SILL - 0.03), (w + 0.26, 0.3, 0.07), M_CONCRETE, parent, bevel=0.01)
             box("lintel", (c, fixed + (0.03 if fixed > 0 else -0.03), zbase + HEAD + 0.07), (w + 0.2, 0.24, 0.13), M_CONCRETE, parent, bevel=0.01)
         else:
@@ -384,7 +389,12 @@ def wall_run(parent, axis, fixed, lo, hi, wins, door_gap=False, mat=None, zbase=
             box("fr", (fixed, c + w / 2, zbase + CY), (0.09, 0.08, WH), M_ALU, parent, bevel=0.005)
             box("fr", (fixed, c, zbase + CY), (0.06, 0.055, WH), M_ALU, parent, bevel=0.003)
             box("fr", (fixed, c, zbase + CY + 0.18), (0.06, w, 0.05), M_ALU, parent, bevel=0.003)
+            box("grille", (fixed, c, zbase + CY + 0.55), (0.035, w, 0.04), M_ALU, parent, bevel=0.002)
+            box("grille", (fixed, c, zbase + CY - 0.55), (0.035, w, 0.04), M_ALU, parent, bevel=0.002)
             box("glass", (fixed, c, zbase + CY), (0.03, w, WH), M_GLASS, parent, bevel=0)
+            box("reveal", (fixed, c - w / 2 + 0.02, zbase + CY), (0.34, 0.04, WH), M_CONCRETE, parent, bevel=0.004)
+            box("reveal", (fixed, c + w / 2 - 0.02, zbase + CY), (0.34, 0.04, WH), M_CONCRETE, parent, bevel=0.004)
+            box("reveal", (fixed, c, zbase + CY + WH / 2 - 0.02), (0.34, w, 0.04), M_CONCRETE, parent, bevel=0.004)
         cursor = c + w / 2
     seg(cursor, hi, SILL, HEAD)
 
@@ -437,12 +447,12 @@ def build_floor(index):
             xx = bx - 1.5
             while xx <= bx + 1.51:
                 cyl("baluster", L(xx, -6.76, 0.62), 0.018, 0.9, M_DARKMETAL, root, verts=10)
-                xx += 0.3
+                xx += 0.22
             for sx in (bx - 1.62, bx + 1.62):
                 zz = -6.7
                 while zz <= -5.55:
                     cyl("baluster", L(sx, zz, 0.62), 0.018, 0.9, M_DARKMETAL, root, verts=10)
-                    zz += 0.3
+                    zz += 0.22
             # Glass balustrade panels inside the metal rail
             box("balglassF", L(bx, -6.74, 0.62), (3.2, 0.02, 0.85), M_GLASS, root, bevel=0)
             for sx in (bx - 1.62, bx + 1.62):
@@ -797,7 +807,7 @@ def tree(name, loc, s=1.0, seed=1):
     except NameError:
         M_LEAF_CARD = leaf_card_material()
     for i, (bx, by, bz, br) in enumerate(blobs):
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=br * s, location=(bx * s, by * s, bz * s))
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=6, radius=br * s, location=(bx * s, by * s, bz * s))
         o = bpy.context.active_object
         o.name = "canopy"
         o.scale = (1, 1, 0.86)
@@ -805,7 +815,7 @@ def tree(name, loc, s=1.0, seed=1):
         bpy.ops.object.shade_smooth()
         disp = o.modifiers.new("disp", "DISPLACE")
         disp.texture = tex
-        disp.strength = 0.38 * s
+        disp.strength = 0.5 * s
         disp.mid_level = 0.5
         o.data.materials.append(M_LEAF)
         parent_to(o, g, keep_world=False)
@@ -813,7 +823,7 @@ def tree(name, loc, s=1.0, seed=1):
     import random as _random
 
     rng = _random.Random(seed * 7919 + 13)
-    for _ in range(42):
+    for _ in range(140):
         bx, by, bz, br = blobs[rng.randrange(len(blobs))]
         u = rng.uniform(-1.0, 1.0)
         th = rng.uniform(0, math.tau)
@@ -836,7 +846,7 @@ def tree(name, loc, s=1.0, seed=1):
     return g
 
 
-if "--omit-trees-cars" not in argv:
+if "--omit-trees" not in argv and "--omit-trees-cars" not in argv:
     for (tx, ty, ts, seed) in [(-10.5, -4.5, 2.2, 3), (-11.3, 2.6, 1.9, 17), (10.6, -5.6, 2.1, 29),
                                 (11.4, 3.5, 2.4, 41), (-9.6, -9.2, 1.7, 53), (9.7, -9.7, 1.8, 67)]:
         tree(f"tree{seed}", (tx, ty, 0), s=ts, seed=seed)
@@ -860,7 +870,7 @@ box("farfield", (0, 0, -0.56), (220, 220, 0.1), M_FAR, site, bevel=0)
 # -------------------------------------------------------------------------- #
 def classify_collections():
     cols = {}
-    for cname in ("STRUCTURE", "GLAZING", "MEP", "SITE"):
+    for cname in ("Structure", "Glazing", "Balconies", "MEP", "Site", "Trees"):
         coll = bpy.data.collections.new(cname)
         bpy.context.scene.collection.children.link(coll)
         cols[cname] = coll
@@ -882,14 +892,19 @@ def classify_collections():
         if obj.type != "MESH":
             continue
         mat_names = [m.name for m in obj.data.materials if m]
-        if "GlassArch" in mat_names or obj.name.startswith("glass") or obj.name.startswith("balglass") or obj.name.startswith("shopglass"):
-            target = "GLAZING"
-        elif top_parent_name(obj) == "site":
-            target = "SITE"
+        top_name = top_parent_name(obj)
+        if obj.name.startswith(("balcony", "brail", "baluster", "balglass")):
+            target = "Balconies"
+        elif "GlassArch" in mat_names or obj.name.startswith("glass") or obj.name.startswith("shopglass"):
+            target = "Glazing"
+        elif top_name.startswith("tree"):
+            target = "Trees"
+        elif top_name == "site":
+            target = "Site"
         elif any(obj.name.startswith(pfx) for pfx in mep_prefix):
             target = "MEP"
         else:
-            target = "STRUCTURE"
+            target = "Structure"
         try:
             cols[target].objects.link(obj)
         except RuntimeError:
@@ -897,7 +912,49 @@ def classify_collections():
     print("COLLECTIONS_CLASSIFIED", {k: len(v.objects) for k, v in cols.items()})
 
 
+TREE_EXPORT = opt("--export-tree", "")
+if TREE_EXPORT:
+    _keep = bpy.data.objects.get("tree3")
+    if _keep:
+        _keep.location = (0, 0, 0)
+    bpy.ops.object.select_all(action="DESELECT")
+    for _o in scene.objects:
+        if _o.type != "MESH":
+            continue
+        _p, _names = _o, []
+        while _p is not None:
+            _names.append(_p.name)
+            _p = _p.parent
+        if "tree3" in _names:
+            _o.select_set(True)
+    if _keep:
+        _keep.select_set(True)
+    try:
+        bpy.ops.export_scene.gltf(
+            filepath=TREE_EXPORT, export_format="GLB", use_selection=True,
+            export_apply=True, export_yup=True, export_materials="EXPORT",
+        )
+    except TypeError:
+        bpy.ops.export_scene.gltf(
+            filepath=TREE_EXPORT, export_format="GLB", use_selection=True,
+            export_apply=True, export_yup=True,
+        )
+    print(f"EXPORTED_TREE {TREE_EXPORT}")
+    sys.exit(0)
+
 classify_collections()
+
+try:
+    _dg = bpy.context.evaluated_depsgraph_get()
+    _tris = 0
+    for _o in bpy.data.objects:
+        if _o.type == "MESH":
+            _ev = _o.evaluated_get(_dg)
+            _ev.data.calc_loop_triangles()
+            _tris += len(_ev.data.loop_triangles)
+    print(f"SOURCE_TRIANGLES {_tris}")
+except Exception as _exc:  # noqa: BLE001
+    print(f"SOURCE_TRIANGLES_FAILED {_exc}")
 
 # -------------------------------------------------------------------------- #
 # Lighting + camera + render
