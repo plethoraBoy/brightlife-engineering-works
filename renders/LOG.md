@@ -23,3 +23,8 @@ Branch: `render-pipeline` (from `photoreal-blender-rebuild` @ d02d03a). Main unt
 
 - Cycles backend chosen: **OPTIX** (NVIDIA). VRAM is exactly 8 GiB (not under 8 GB) → final resolution stays 3840×2160 per Stage 5 spec.
 - Gate check: GPU present → run continues.
+
+## Stage 1 — Blender
+- Blender 4.5.0 portable (user space, no sudo): `blender --version` OK; python-expr version → (4, 5, 0).
+- Cycles GPU check (`blender/gpu_check.py`): COMPUTE_DEVICE_TYPE=OPTIX; devices: RTX 3070 Ti (CUDA, use=True), RTX 3070 Ti (OPTIX, use=True), i5-12400F CPU (use=False after GPU enable).
+- Added `--gpu` flag to `blender/build_building.py` (OPTIX→CUDA→HIP→METAL fallback, refresh_devices, GPU devices on). Default remains CPU for GLB export runs.
