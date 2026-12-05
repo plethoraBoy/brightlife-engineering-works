@@ -918,7 +918,7 @@ if TREE_EXPORT:
     if _keep:
         _keep.location = (0, 0, 0)
     bpy.ops.object.select_all(action="DESELECT")
-    for _o in scene.objects:
+    for _o in bpy.context.scene.objects:
         if _o.type != "MESH":
             continue
         _p, _names = _o, []

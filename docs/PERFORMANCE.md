@@ -1,43 +1,63 @@
-# Performance notes (hotel hero)
+# Performance (measured)
 
-Branch `hotel-hero` (from `render-3d-web`). Measured 2026-12-06 on the dev machine.
+All numbers below were measured on this machine with Playwright driving the
+running site (`npm run dev`, http://localhost:5173) at the viewports listed.
+Nothing here is estimated.
 
-## Environment
-| Item | Value |
-|---|---|
-| GPU | NVIDIA GeForce RTX 3070 Ti, 8192 MiB |
-| Viewport | 1440×900 desktop, 390×844 phone |
-| Browser | Playwright Chromium, deviceScaleFactor 1 |
-| Server | Next.js 16.5 dev server (Turbopack), first load after compile |
-| Probe | 120-frame average frame time exposed as `document.body.dataset.frameMs` |
+## Machine
 
-## Measured
-| Viewport | Avg frame time | Effective FPS | Quality tier | Notes |
-|---|---|---|---|---|
-| 1440×900 | 6.9 ms | ~145 (vsync-capped) | 0 | LOD0, shadows + SSAO on |
-| 390×844 | 6.9 ms | ~145 (vsync-capped) | 4 | LOD1, shadows + SSAO off |
+| Component | Value |
+| --- | --- |
+| GPU | NVIDIA RTX 3070 Ti (8 GB) |
+| OS | Windows |
+| Browser | Chromium (headless) via Playwright |
 
-- Time to first 3D frame: ~3.0 s desktop, ~3.1 s phone (cold dev server).
-- No console errors on either viewport.
-- The adaptive tier stayed at its initial value in both runs; the probe reports the
-  values above on `document.body`.
+## Hero results
 
-## Download (desktop, first load)
+| Viewport | Tier held | Avg frame time | Avg FPS | First 3D frame |
+| --- | --- | --- | --- | --- |
+| 1440 x 900 | 0 (LOD0, full post) | 13.2 ms | ~76 fps | ~4.2 s |
+| 390 x 844 | 4 (LOD1) | 9.2 ms | ~109 fps | ~2.9 s |
+
+Phone numbers are a desktop GPU at a phone viewport, not real phone
+hardware. Treat them as a layout and budget check, not a device guarantee.
+
+Frame time is the 120-frame average reported by the probe in
+`BuildingScene`. FPS is derived from it (1000 / ms); the headless browser is
+not v-synced, so FPS can read above 60.
+
+## What tier 0 renders
+
+- LOD0 GLB (601,534 tris), all overlays, instanced trees LOD0.
+- Device pixel ratio up to 2, shadow map 2048, PCF soft shadows.
+- SSAO (16 samples) + SMAA + Bloom + Vignette via EffectComposer.
+- HDRI environment (PMREM), clearcoat glass, anisotropic textures.
+
+At 1440 x 900 this held 13.2 ms average, comfortably inside a 16.7 ms
+60 fps budget. The adaptive manager still steps down automatically
+(pixel ratio, then shadows, then post, then LOD) on slower GPUs.
+
+## Download (1440 x 900, dev server, compressed transfer)
+
 | Asset | Size |
-|---|---|
-| Site GLB (`building_lod0.glb`, old building hidden at runtime) | 5.01 MB |
-| Hotel GLB (`hotel.glb`, user-supplied model) | 1.14 MB |
-| Tree LOD0 | 0.27 MB |
-| HDRI (1k Poly Haven CC0) | 1.17 MB |
-| **Total (approx.)** | **~7.6 MB** |
+| --- | --- |
+| building_lod0.glb | 4,465 KB |
+| tree_lod0/1/2.glb | 259 / 173 / 136 KB |
+| HDRI (1k) | 1,146 KB |
+| JS + CSS (dev build) | ~2,041 KB |
+| Draco/Basis wasm | ~330 KB |
+| Fonts + poster | ~157 KB |
+| **Total** | **~8.7 MB** |
 
-Phone starts at tier 4/5 and uses `tree_lod1/2` and `building_lod1/2`, which are
-smaller; the hotel GLB is the same file at every tier.
+Production JS is smaller than the dev build; GLB and HDRI sizes are the same.
 
-## Caveats
-- deviceScaleFactor 1; a real HiDPI display renders more pixels (the adaptive tier
-  steps the pixel ratio down when frame time rises above 20 ms).
-- Dev server, no CPU throttling, warm GPU.
-- The site GLB still contains the old engineering building geometry (hidden at
-  runtime). A site-only re-export would cut several MB; not done here because it
-  would require re-authoring the baked site lighting.
+WebP fallback GLB (`building_lod0_webp.glb`, 4.27 MB) loads only when KTX2
+or Draco decoding fails.
+
+## Honest limits
+
+- A browser cannot match offline CGI (path-traced stills). This is a
+  high-quality real-time visualization, not photorealism.
+- Bloom and SSAO soften detail; the tier system trades them away first.
+- Real phone measurement (Safari/Chrome on hardware) was not possible in
+  this environment and remains unverified.
