@@ -10,19 +10,9 @@ import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { SystemId } from "@/lib/content";
 import {
-  AutomationFloor,
-  ElectricalFloor,
-  FireFloor,
-  FloorFrame,
   FLOOR_COUNT,
   FLOOR_HEIGHT,
-  Hotspot,
-  MepFloor,
-  NetworkFloor,
-  SecurityFloor,
-  TracePath,
   type BuildingMode,
-  type SelectHandler,
 } from "./BuildingModel";
 import { damp, sceneState, smoothstep } from "./sceneState";
 
@@ -62,10 +52,8 @@ const TREE_YAWS = [0, 0.7, 1.9, 0.4, 2.6, 1.2];
 
 interface BuildingSceneProps {
   active: SystemId | null;
-  focusedFloor: number | null;
   exploded: boolean;
   quality: "low" | "high";
-  onSelect: SelectHandler;
   mode?: BuildingMode;
   tier: number;
   onFrameTime?: (ms: number) => void;
@@ -73,10 +61,8 @@ interface BuildingSceneProps {
 
 export function BuildingScene({
   active,
-  focusedFloor,
   exploded,
   quality,
-  onSelect,
   mode = "complete",
   tier,
   onFrameTime,
@@ -84,7 +70,6 @@ export function BuildingScene({
   const gl = useThree((s) => s.gl);
   const scene3d = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
-  const overlayRefs = useRef<(THREE.Group | null)[]>([]);
   const probe = useRef({ acc: 0, frames: 0 });
   const [treeLod, setTreeLod] = useState(0);
 
@@ -101,6 +86,7 @@ export function BuildingScene({
   }, [gl]);
 
   const building = useLoader(GLTFLoader, `/3d/building_lod${lodLevel}.glb`, makeLoader);
+  const hotel = useLoader(GLTFLoader, "/3d/hotel.glb", makeLoader);
   const treeScenes = useLoader(
     GLTFLoader,
     ["/3d/tree_lod0.glb", "/3d/tree_lod1.glb", "/3d/tree_lod2.glb"],
@@ -141,9 +127,48 @@ export function BuildingScene({
       const cached = cloneCache.get(m);
       if (cached) return cached;
       let c: THREE.Material = m.clone();
-      if (m instanceof THREE.MeshStandardMaterial) {
+      if (m instanceof THREE.MeshPhysicalMaterial) {
+        const pc = m.clone() as THREE.MeshPhysicalMaterial;
+        c = pc;
+        pc.envMapIntensity = GLASS_MATS.has(m.name) ? 1.2 : 0.65;
+        allMats.add(pc);
+        if (WALL_MATS.has(m.name)) {
+          pc.transparent = true;
+          wallMats.add(pc);
+        } else if (SLAB_MATS.has(m.name)) {
+          pc.transparent = true;
+          slabMats.add(pc);
+        } else if (GLASS_MATS.has(m.name)) {
+          pc.transparent = true;
+          pc.depthWrite = false;
+          glassSet.add(pc);
+        } else if (GROUND_MATS.has(m.name)) {
+          pc.transparent = true;
+          groundMats.add(pc);
+        }
+      } else if (m instanceof THREE.MeshStandardMaterial) {
+        // MeshPhysicalMaterial.copy() from a MeshStandardMaterial source reads
+        // undefined physical-only vectors and throws; assign fields directly.
         const phys = new THREE.MeshPhysicalMaterial();
-        phys.copy(m);
+        phys.name = m.name;
+        phys.color.copy(m.color);
+        phys.map = m.map;
+        phys.roughnessMap = m.roughnessMap;
+        phys.metalnessMap = m.metalnessMap;
+        phys.normalMap = m.normalMap;
+        phys.normalScale.copy(m.normalScale);
+        phys.bumpMap = m.bumpMap;
+        phys.bumpScale = m.bumpScale;
+        phys.emissiveMap = m.emissiveMap;
+        phys.emissive.copy(m.emissive);
+        phys.emissiveIntensity = m.emissiveIntensity;
+        phys.roughness = m.roughness;
+        phys.metalness = m.metalness;
+        phys.opacity = m.opacity;
+        phys.transparent = m.transparent;
+        phys.alphaTest = m.alphaTest;
+        phys.side = m.side;
+        phys.depthWrite = m.depthWrite;
         phys.envMapIntensity = GLASS_MATS.has(m.name) ? 1.2 : 0.65;
         c = phys;
         allMats.add(phys);
@@ -167,6 +192,8 @@ export function BuildingScene({
     };
 
     root.traverse((obj) => {
+      // The hotel model replaces the scripted building; keep only the site.
+      if (/^(floor_\d+|roof|basement)(\.\d+)?$/.test(obj.name)) obj.visible = false;
       if (/^(floor_\d+|roof|basement|site)(\.\d+)?$/.test(obj.name)) {
         floors.set(obj.name.replace(/\.\d+$/, ""), obj as THREE.Group);
       }
@@ -183,6 +210,26 @@ export function BuildingScene({
     floors.forEach((g, name) => baseY.set(name, g.position.y));
     return { root, floors, baseY, wallMats, slabMats, glassMats: glassSet, groundMats, allMats };
   }, [building, shadowsOn]);
+
+  /* Hotel GLB materials: clone once so disposal is safe, keep glTF PBR. */
+  const hotelPrepared = useMemo(() => {
+    const root = hotel.scene.clone(true);
+    const mats = new Set<THREE.MeshStandardMaterial>();
+    root.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      obj.castShadow = shadowsOn;
+      obj.receiveShadow = true;
+      const source = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const cloned = source.map((m) => {
+        const c = m.clone() as THREE.MeshStandardMaterial;
+        c.envMapIntensity = 0.7;
+        mats.add(c);
+        return c;
+      });
+      obj.material = Array.isArray(obj.material) ? cloned : cloned[0];
+    });
+    return { root, mats };
+  }, [hotel, shadowsOn]);
 
   /* Instanced trees per LOD (merged by material, one InstancedMesh each). */
   const treeSets = useMemo(() => {
@@ -209,7 +256,8 @@ export function BuildingScene({
         TREE_PLACEMENTS.forEach(([x, z, s], i) => {
           dummy.position.set(x, 0, z);
           dummy.rotation.set(0, TREE_YAWS[i % TREE_YAWS.length], 0);
-          dummy.scale.setScalar(s);
+          // Exported tree geometry is baked at scale 2.2 (tree3); use relative scale.
+          dummy.scale.setScalar(s / 2.2);
           dummy.updateMatrix();
           im.setMatrixAt(i, dummy.matrix);
         });
@@ -243,8 +291,9 @@ export function BuildingScene({
         im.geometry.dispose();
         (im.material as THREE.Material).dispose();
       });
+      hotelPrepared.mats.forEach((m) => m.dispose());
     };
-  }, [prepared, treeSets]);
+  }, [prepared, treeSets, hotelPrepared]);
 
   useFrame((_, dt) => {
     /* Frame-time probe (120-frame average) for adaptive quality. */
@@ -277,10 +326,6 @@ export function BuildingScene({
         const target = explodedEff ? -3.4 : -0.35;
         g.position.y = damp(g.position.y, target, 3.2, dt);
       }
-    });
-
-    overlayRefs.current.forEach((g, i) => {
-      if (g) g.position.y = i * FLOOR_HEIGHT + i * 2.45 * amount;
     });
 
     const storyFade = sceneState.scrollActive
@@ -327,6 +372,7 @@ export function BuildingScene({
   return (
     <group>
       <primitive object={prepared.root} />
+      <primitive object={hotelPrepared.root} />
       {treeSets.map((meshes, i) => (
         <group key={i} visible={treeLod === i}>
           {meshes.map((im, j) => (
@@ -334,30 +380,6 @@ export function BuildingScene({
           ))}
         </group>
       ))}
-      {Array.from({ length: FLOOR_COUNT }, (_, i) => (
-        <group
-          key={i}
-          ref={(g) => {
-            overlayRefs.current[i] = g;
-          }}
-          position={[0, i * FLOOR_HEIGHT, 0]}
-        >
-          <ElectricalFloor index={i} active={effectiveActive} />
-          <SecurityFloor index={i} active={effectiveActive} />
-          <NetworkFloor index={i} active={effectiveActive} />
-          <FireFloor index={i} active={effectiveActive} />
-          <AutomationFloor index={i} active={effectiveActive} />
-          <MepFloor active={effectiveActive} />
-          {focusedFloor === i && <FloorFrame />}
-        </group>
-      ))}
-      {effectiveActive && mode !== "wireframe" && <TracePath systemId={effectiveActive} />}
-      <Hotspot systemId="electrical" position={[-6.7, 5.2, -4.3]} visible={focusedFloor === null} onSelect={onSelect} />
-      <Hotspot systemId="security" position={[7.78, 4.9, 5.15]} visible={focusedFloor === null} onSelect={onSelect} />
-      <Hotspot systemId="network" position={[5.5, 3.0, -3.5]} visible={focusedFloor === null} onSelect={onSelect} />
-      <Hotspot systemId="fire" position={[3.6, 10.2, 2.0]} visible={focusedFloor === null} onSelect={onSelect} />
-      <Hotspot systemId="mep" position={[6.8, 14.2, -3.9]} visible={focusedFloor === null} onSelect={onSelect} />
-      <Hotspot systemId="automation" position={[-2.9, 7.4, 0.5]} visible={focusedFloor === null} onSelect={onSelect} />
     </group>
   );
 }

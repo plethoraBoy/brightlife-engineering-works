@@ -50,3 +50,10 @@ matched approximately to the soft-sky HDRI (daylight renders).
   unchanged). Street context retained: road, kerb/footpath, compound wall,
   gate, parking pad + bay lines, streetlights, bollards, neighbouring
   buildings (generated facade texture).
+
+## User-supplied models
+- `public/3d/hotel.glb` — exported 2026-12-06 from the user's own file
+  `E:\New folder (2)\hotels\hotels.blend` (23,399 tris, 7 materials, one
+  joined mesh). Supplied by the site owner; not a third-party licensed
+  asset. Used as the hero building on the `hotel-hero` branch. The file
+  outside the project was opened read-only and never modified.
