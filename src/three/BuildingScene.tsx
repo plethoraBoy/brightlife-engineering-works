@@ -115,7 +115,7 @@ export function BuildingScene({
     // Intentional: environment is scene-level state, not React state.
     // eslint-disable-next-line react-hooks/immutability
     scene3d.environment = rt.texture;
-    scene3d.environmentIntensity = 0.5;
+    scene3d.environmentIntensity = 0.7;
     return () => {
       if (scene3d.environment === rt.texture) scene3d.environment = null;
       rt.dispose();
@@ -136,6 +136,22 @@ export function BuildingScene({
     const groundMats = new Set<THREE.MeshStandardMaterial>();
     const allMats = new Set<THREE.MeshStandardMaterial>();
     const cloneCache = new Map<THREE.Material, THREE.Material>();
+    const maxAniso = gl.capabilities.getMaxAnisotropy();
+
+    /* Sharpen every texture at grazing angles; give glazing real specular. */
+    const finishMat = (mat: THREE.MeshStandardMaterial) => {
+      Object.values(mat).forEach((v) => {
+        if (v instanceof THREE.Texture) v.anisotropy = maxAniso;
+      });
+      if (GLASS_MATS.has(mat.name)) {
+        mat.envMapIntensity = 1.35;
+        const phys = mat as THREE.MeshPhysicalMaterial;
+        phys.clearcoat = 1;
+        phys.clearcoatRoughness = 0.06;
+        phys.ior = 1.52;
+        phys.specularIntensity = 1;
+      }
+    };
 
     const cloneMat = (m: THREE.Material) => {
       const cached = cloneCache.get(m);
@@ -202,6 +218,9 @@ export function BuildingScene({
         obj.receiveShadow = true;
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         const cloned = mats.map(cloneMat);
+        cloned.forEach((cm) => {
+          if (cm instanceof THREE.MeshStandardMaterial) finishMat(cm);
+        });
         obj.material = Array.isArray(obj.material) ? cloned : cloned[0];
       }
     });
@@ -209,7 +228,7 @@ export function BuildingScene({
     const baseY = new Map<string, number>();
     floors.forEach((g, name) => baseY.set(name, g.position.y));
     return { root, floors, baseY, wallMats, slabMats, glassMats: glassSet, groundMats, allMats };
-  }, [building, shadowsOn]);
+  }, [building, shadowsOn, gl]);
 
   /* Instanced trees per LOD (merged by material, one InstancedMesh each). */
   const treeSets = useMemo(() => {
@@ -228,6 +247,7 @@ export function BuildingScene({
         byMat.set(key, entry);
       });
       const meshes: THREE.InstancedMesh[] = [];
+      const tint = new THREE.Color();
       byMat.forEach(({ mat, geos }) => {
         const merged = mergeGeometries(geos, false);
         geos.forEach((g) => g.dispose());
@@ -242,6 +262,17 @@ export function BuildingScene({
           im.setMatrixAt(i, dummy.matrix);
         });
         im.instanceMatrix.needsUpdate = true;
+        // Per-tree foliage tint so the six trees are not clones of one green.
+        if (/leaf/i.test(mat.name)) {
+          TREE_PLACEMENTS.forEach((_, i) => {
+            tint.setHSL(0.27 + (i % 3) * 0.01, 0.12, 0.52 + (i % 2) * 0.06);
+            im.setColorAt(i, tint);
+          });
+          if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        }
+        if (mat instanceof THREE.MeshStandardMaterial) {
+          mat.envMapIntensity = 0.8;
+        }
         im.castShadow = shadowsOn;
         im.receiveShadow = true;
         meshes.push(im);

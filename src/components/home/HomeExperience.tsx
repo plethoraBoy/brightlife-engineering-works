@@ -126,6 +126,9 @@ export default function HomeExperience() {
     const now = performance.now();
     const cur = tierRef.current;
     const last = tierLastChange.current;
+    /* Ignore the first seconds: GLB decode and shader compile are hitches,
+       not the steady-state cost the adaptive tier should react to. */
+    if (now - firstFrameAt.current < 6000) return;
     if (ms > 20 && cur < 5 && now - last > 1500) {
       tierRef.current = cur + 1;
       tierLastChange.current = now;

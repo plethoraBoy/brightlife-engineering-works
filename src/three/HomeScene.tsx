@@ -3,12 +3,13 @@
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows } from "@react-three/drei";
-import { EffectComposer, SSAO } from "@react-three/postprocessing";
+import { Bloom, EffectComposer, SMAA, SSAO, Vignette } from "@react-three/postprocessing";
 import * as THREE from "three";
 import type { SystemId } from "@/lib/content";
 import { systemById } from "@/lib/content";
 import type { BuildingMode } from "./BuildingModel";
 import { BuildingScene } from "./BuildingScene";
+import { SiteCars } from "./SiteCars";
 
 /* Falls back to the procedural building if the GLB cannot load. */
 class GlbBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
@@ -524,6 +525,7 @@ function Scene({
           onFrameTime={onFrameTime}
         />
       </GlbBoundary>
+      <SiteCars shadows={shadows} />
       <ContactShadows
         position={[0, 0.03, 1.2]}
         opacity={evening ? 0.5 : 0.38}
@@ -536,7 +538,10 @@ function Scene({
 
       {tier < 3 && quality === "high" && (
         <EffectComposer multisampling={0} enableNormalPass>
-          <SSAO intensity={0.8} radius={0.35} bias={0.02} samples={16} />
+          <SSAO intensity={0.9} radius={0.32} bias={0.02} samples={16} />
+          <Bloom intensity={0.22} luminanceThreshold={0.92} luminanceSmoothing={0.3} mipmapBlur />
+          <SMAA />
+          <Vignette eskil={false} offset={0.22} darkness={0.42} />
         </EffectComposer>
       )}
 
@@ -581,7 +586,7 @@ export default function HomeScene(props: HomeSceneProps) {
         gl.setClearColor(0x000000, 0);
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.02;
-        gl.shadowMap.type = THREE.PCFShadowMap;
+        gl.shadowMap.type = THREE.PCFSoftShadowMap;
         const el = gl.domElement;
         el.style.touchAction = "pan-y";
         el.tabIndex = 0;
