@@ -28,3 +28,10 @@ Branch: `render-pipeline` (from `photoreal-blender-rebuild` @ d02d03a). Main unt
 - Blender 4.5.0 portable (user space, no sudo): `blender --version` OK; python-expr version → (4, 5, 0).
 - Cycles GPU check (`blender/gpu_check.py`): COMPUTE_DEVICE_TYPE=OPTIX; devices: RTX 3070 Ti (CUDA, use=True), RTX 3070 Ti (OPTIX, use=True), i5-12400F CPU (use=False after GPU enable).
 - Added `--gpu` flag to `blender/build_building.py` (OPTIX→CUDA→HIP→METAL fallback, refresh_devices, GPU devices on). Default remains CPU for GLB export runs.
+
+## Stage 2 — Building
+- Base script: `blender/build_building.py` (brightlife_render.py absent; no /assets/source drawings — existing 16×11 m, 6×3.2 m scripted dims retained, not invented for a real project).
+- Added: glass balustrade panels on all balconies; ground-floor shopfront (full-height glazing, aluminium mullions/head/sill, recessed glass door, BRIGHTLIFE sign text); rooftop terrace railings (front + sides above parapet). Existing: window frames/mullions/transoms, sill ledges + lintels, entrance canopy + glazed doors, sun fins.
+- Collections: objects classified into STRUCTURE / GLAZING / MEP / SITE (by material/object prefix/top-parent) at build end; parenting unchanged.
+- Materials: CC0 photographic PBR already in use (PolyHaven). ambientCG API probed once — response had no usable asset id in this environment; kept PolyHaven CC0 maps (same license class), logged in ASSETS.md.
+- `python -m py_compile blender/build_building.py` OK.

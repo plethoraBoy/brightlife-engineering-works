@@ -443,6 +443,10 @@ def build_floor(index):
                 while zz <= -5.55:
                     cyl("baluster", L(sx, zz, 0.62), 0.018, 0.9, M_DARKMETAL, root, verts=10)
                     zz += 0.3
+            # Glass balustrade panels inside the metal rail
+            box("balglassF", L(bx, -6.74, 0.62), (3.2, 0.02, 0.85), M_GLASS, root, bevel=0)
+            for sx in (bx - 1.62, bx + 1.62):
+                box("balglassS", L(sx, -6.12, 0.62), (0.02, 1.25, 0.85), M_GLASS, root, bevel=0)
 
     # External AC units + downpipe
     if index >= 1:
@@ -518,6 +522,29 @@ for sgn in (-1, 1):
     box("entrancedoor", (sgn * 0.64, -5.44, 1.22), (1.18, 0.05, 2.44), M_GLASS, g0, bevel=0)
     cyl("doorhandle", (sgn * 0.14, -5.52, 1.15), 0.025, 0.85, M_STEEL, g0, verts=10)
 box("signband", (0, -5.56, 2.84), (5.5, 0.12, 0.78), M_DARKMETAL, g0, bevel=0.01)
+# Ground-floor shopfront (front-left): full-height glazing, mullions, sign, door
+for i, sx in enumerate([-5.6, -4.65, -3.7, -2.75]):
+    box("shopglass", (sx, -5.56, 1.32), (0.88, 0.04, 2.5), M_GLASS, g0, bevel=0)
+for sx in (-6.05, -5.13, -4.18, -3.23, -2.28):
+    box("shopmullion", (sx, -5.57, 1.32), (0.07, 0.06, 2.55), M_ALU, g0, bevel=0.005)
+box("shophead", (-4.14, -5.56, 2.62), (4.1, 0.08, 0.14), M_ALU, g0, bevel=0.005)
+box("shopsill", (-4.14, -5.56, 0.08), (4.1, 0.1, 0.16), M_ALU, g0, bevel=0.005)
+box("shopsign", (-4.14, -5.58, 2.95), (4.3, 0.1, 0.52), M_DARKMETAL, g0, bevel=0.01)
+box("shopdoor", (-1.85, -5.5, 1.25), (0.95, 0.05, 2.4), M_GLASS, g0, bevel=0)
+cyl("shophandle", (-1.5, -5.58, 1.1), 0.022, 0.7, M_STEEL, g0, verts=10)
+try:
+    bpy.ops.object.text_add(location=(-4.14, -5.66, 2.95), rotation=(math.radians(90), 0, 0))
+    _txt = bpy.context.active_object
+    _txt.name = "shopsigntext"
+    _txt.data.body = "BRIGHTLIFE"
+    _txt.data.align_x = "CENTER"
+    _txt.data.align_y = "CENTER"
+    _txt.data.size = 0.34
+    _txt.data.extrude = 0.008
+    _txt.data.materials.append(M_WHITE_PAINT)
+    parent_to(_txt, g0)
+except Exception as exc:  # noqa: BLE001
+    print(f"SHOP_SIGN_TEXT_SKIPPED {exc}")
 # Electrical main room (ground, rear-left): cabinets, inverter, batteries
 for i, ex in enumerate((-6.4, -5.5, -4.6)):
     box("mainpanel", (ex, 4.1, 1.05), (0.82, 0.62, 2.1), M_STEEL, g0, bevel=0.015)
@@ -608,6 +635,17 @@ for i in range(4):
 # Lightning arrester
 cyl("lightning", (7.3, 4.6, rz + 1.7), 0.03, 2.8, M_COPPER, roof, verts=10)
 sphere("arrestertip", (7.3, 4.6, rz + 3.15), 0.09, M_COPPER, roof)
+# Rooftop terrace railing (front + sides, above parapet)
+for rx in [x * 1.5 for x in range(-5, 6)]:
+    cyl("roofrailpost", (rx, -5.44, rz + 1.22), 0.022, 0.56, M_STEEL, roof, verts=10)
+cyl("roofrailT", (0, -5.44, rz + 1.5), 0.03, 15.4, M_STEEL, roof, rot=(0, math.radians(90), 0), verts=10)
+cyl("roofrailM", (0, -5.44, rz + 1.24), 0.02, 15.4, M_STEEL, roof, rot=(0, math.radians(90), 0), verts=10)
+for sy in (-3.5, -1.0, 1.5, 4.0):
+    for sgn in (-1, 1):
+        cyl("roofrailpost", (sgn * 7.94, sy, rz + 1.22), 0.022, 0.56, M_STEEL, roof, verts=10)
+for sgn in (-1, 1):
+    cyl("roofrailT", (sgn * 7.94, 0, rz + 1.5), 0.03, 10.6, M_STEEL, roof, rot=(math.radians(90), 0, 0), verts=10)
+
 # Roof vents
 for vx in (-6.5, 6.8):
     cyl("roofvent", (vx, 3.8, rz + 0.7), 0.22, 1.2, M_STEEL, roof, verts=16)
@@ -814,6 +852,50 @@ for bx in (-3.4, 3.4):
 # Large ground plane far field
 M_FAR = pbr_mat("FarField", "concrete_floor_01_diff", None, scale=0.08, tint=(0.34, 0.34, 0.32))
 box("farfield", (0, 0, -0.56), (220, 220, 0.1), M_FAR, site, bevel=0)
+
+# -------------------------------------------------------------------------- #
+# Collections: STRUCTURE / GLAZING / MEP / SITE (objects linked, parenting kept)
+# -------------------------------------------------------------------------- #
+def classify_collections():
+    cols = {}
+    for cname in ("STRUCTURE", "GLAZING", "MEP", "SITE"):
+        coll = bpy.data.collections.new(cname)
+        bpy.context.scene.collection.children.link(coll)
+        cols[cname] = coll
+    mep_prefix = (
+        "db", "mcb", "busbar", "mainpanel", "inverter", "battery", "rack", "patch",
+        "portled", "secmon", "dome", "bullet", "firepanel", "mcp", "ahu", "chiller",
+        "solar", "tank", "pump", "acout", "acfan", "luminaire", "smoke", "sprinkler",
+        "downpipe", "ugconduit", "ugdrain", "panelwindow", "copperstrip", "battterm",
+        "roofvent", "secd",
+    )
+
+    def top_parent_name(obj):
+        p = obj.parent
+        while p is not None and p.parent is not None:
+            p = p.parent
+        return p.name if p else ""
+
+    for obj in list(bpy.data.objects):
+        if obj.type != "MESH":
+            continue
+        mat_names = [m.name for m in obj.data.materials if m]
+        if "GlassArch" in mat_names or obj.name.startswith("glass") or obj.name.startswith("balglass") or obj.name.startswith("shopglass"):
+            target = "GLAZING"
+        elif top_parent_name(obj) == "site":
+            target = "SITE"
+        elif any(obj.name.startswith(pfx) for pfx in mep_prefix):
+            target = "MEP"
+        else:
+            target = "STRUCTURE"
+        try:
+            cols[target].objects.link(obj)
+        except RuntimeError:
+            pass
+    print("COLLECTIONS_CLASSIFIED", {k: len(v.objects) for k, v in cols.items()})
+
+
+classify_collections()
 
 # -------------------------------------------------------------------------- #
 # Lighting + camera + render
