@@ -19,6 +19,12 @@ import "./home.css";
 
 const HomeScene = dynamic(() => import("@/three/HomeScene"), { ssr: false });
 
+/** Phones start at LOD2 (tier 5), low-power devices at LOD1 (tier 4). */
+function initialTier(): number {
+  if (typeof window !== "undefined" && window.innerWidth < 760) return 5;
+  return detectQuality() === "low" ? 4 : 0;
+}
+
 const LEVELS: { label: string; value: number }[] = [
   { label: "G", value: 0 },
   { label: "01", value: 1 },
@@ -103,7 +109,7 @@ export default function HomeExperience() {
   const [tourIndex, setTourIndex] = useState<number | null>(null);
   const [tourPlaying, setTourPlaying] = useState(false);
   /* Adaptive quality tier 0 (full) .. 5 (LOD2). Initialised from device class. */
-  const [tier, setTier] = useState<number>(() => (detectQuality() === "low" ? 4 : 0));
+  const [tier, setTier] = useState<number>(() => initialTier());
   const tierRef = useRef(tier);
   const tierLastChange = useRef(0);
   const firstFrameAt = useRef<number | null>(null);
@@ -170,10 +176,10 @@ export default function HomeExperience() {
     setWalk(false);
     setTourIndex(null);
     setTourPlaying(false);
-    const initialTier = detectQuality() === "low" ? 4 : 0;
-    tierRef.current = initialTier;
+    const startTier = initialTier();
+    tierRef.current = startTier;
     tierLastChange.current = performance.now();
-    setTier(initialTier);
+    setTier(startTier);
     apiRef.current?.reset();
   }, []);
 
