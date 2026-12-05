@@ -102,6 +102,34 @@ export default function HomeExperience() {
   const [walk, setWalk] = useState(false);
   const [tourIndex, setTourIndex] = useState<number | null>(null);
   const [tourPlaying, setTourPlaying] = useState(false);
+  /* Adaptive quality tier 0 (full) .. 5 (LOD2). Initialised from device class. */
+  const [tier, setTier] = useState<number>(() => (detectQuality() === "low" ? 4 : 0));
+  const tierRef = useRef(tier);
+  const tierLastChange = useRef(0);
+  const firstFrameAt = useRef<number | null>(null);
+
+  const handleFrameTime = useCallback((ms: number) => {
+    /* Measurement hooks (docs/PERFORMANCE.md) + hysteresis stepping. */
+    document.body.dataset.frameMs = ms.toFixed(1);
+    document.body.dataset.tier = String(tierRef.current);
+    if (firstFrameAt.current === null) {
+      /* performance.now() is ms since the time origin (navigation start). */
+      firstFrameAt.current = performance.now();
+      document.body.dataset.firstFrameMs = String(Math.round(firstFrameAt.current));
+    }
+    const now = performance.now();
+    const cur = tierRef.current;
+    const last = tierLastChange.current;
+    if (ms > 20 && cur < 5 && now - last > 1500) {
+      tierRef.current = cur + 1;
+      tierLastChange.current = now;
+      setTier(cur + 1);
+    } else if (ms < 12 && cur > 0 && now - last > 5000) {
+      tierRef.current = cur - 1;
+      tierLastChange.current = now;
+      setTier(cur - 1);
+    }
+  }, []);
 
   const storyRef = useRef<HTMLElement>(null);
   const apiRef = useRef<HomeSceneApi | null>(null);
@@ -142,6 +170,10 @@ export default function HomeExperience() {
     setWalk(false);
     setTourIndex(null);
     setTourPlaying(false);
+    const initialTier = detectQuality() === "low" ? 4 : 0;
+    tierRef.current = initialTier;
+    tierLastChange.current = performance.now();
+    setTier(initialTier);
     apiRef.current?.reset();
   }, []);
 
@@ -246,6 +278,9 @@ export default function HomeExperience() {
     <>
       <div className={`stage${ready ? " is-ready" : ""}${evening ? " stage--evening" : ""}`}>
         <div className="stage__canvas">
+          {/* Poster shows until the first LOD renders (canvas is alpha). */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="stage__poster" src="/renders/hero-poster.webp" alt="" aria-hidden="true" />
           {webgl ? (
             <HomeScene
               activeSystem={active}
@@ -256,12 +291,14 @@ export default function HomeExperience() {
               walk={walk}
               quality={quality}
               reduced={reduced}
-              scrollActive={scrollActive}
+              scrollActive={scrollActive && !reduced}
               paused={paused}
               apiRef={apiRef}
               onSelect={select}
               onClear={clear}
               onReady={onReady}
+              tier={tier}
+              onFrameTime={handleFrameTime}
             />
           ) : (
             <StaticElevation />
