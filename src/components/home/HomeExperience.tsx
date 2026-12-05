@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 /* eslint-disable react-hooks/set-state-in-effect -- Browser-only capability state is read after mount. */
 
@@ -424,6 +424,11 @@ export default function HomeExperience() {
                   const next = event.target.value as BuildingMode;
                   setMode(next);
                   setExploded(next === "exploded");
+                  if (next === "exploded") {
+                    window.requestAnimationFrame(() =>
+                      apiRef.current?.focus([46, 30, 58], [0, 13, 0]),
+                    );
+                  }
                 }}
               >
                 {MODES.map((item) => (
@@ -487,8 +492,12 @@ export default function HomeExperience() {
                 onClick={() => {
                   const next = !exploded;
                   setExploded(next);
-                  if (next) setMode("exploded");
-                  else if (mode === "exploded") setMode("complete");
+                  if (next) {
+                    setMode("exploded");
+                    window.requestAnimationFrame(() =>
+                      apiRef.current?.focus([46, 30, 58], [0, 13, 0]),
+                    );
+                  } else if (mode === "exploded") setMode("complete");
                 }}
               >
                 Exploded

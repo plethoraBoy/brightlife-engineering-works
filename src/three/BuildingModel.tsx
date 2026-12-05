@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -140,7 +140,7 @@ function TraceSegment({
   );
 }
 
-function TracePath({ systemId }: { systemId: SystemId }) {
+export function TracePath({ systemId }: { systemId: SystemId }) {
   const points = TRACES[systemId];
   const color = systemColor[systemId];
   return (
@@ -886,7 +886,7 @@ function GroundRoom() {
 /*  Electrical                                                         */
 /* ------------------------------------------------------------------ */
 
-function ElectricalFloor({ index, active }: { index: number; active: SystemId | null }) {
+export function ElectricalFloor({ index, active }: { index: number; active: SystemId | null }) {
   const on = active === "electrical";
   return (
     <group>
@@ -1051,7 +1051,7 @@ function CoverageCone({
   );
 }
 
-function SecurityFloor({
+export function SecurityFloor({
   index,
   active,
 }: {
@@ -1202,7 +1202,7 @@ function NetworkPulse({ active, y, z }: { active: boolean; y: number; z: number 
   );
 }
 
-function NetworkFloor({ index, active }: { index: number; active: SystemId | null }) {
+export function NetworkFloor({ index, active }: { index: number; active: SystemId | null }) {
   const on = active === "network";
   return (
     <group>
@@ -1256,7 +1256,7 @@ function NetworkFloor({ index, active }: { index: number; active: SystemId | nul
 /*  Fire & safety                                                       */
 /* ------------------------------------------------------------------ */
 
-function FireFloor({ index, active }: { index: number; active: SystemId | null }) {
+export function FireFloor({ index, active }: { index: number; active: SystemId | null }) {
   const on = active === "fire";
   const heads = [-5.4, -2.4, 0.6, 3.6, 6.6];
   return (
@@ -1345,7 +1345,7 @@ function FireFloor({ index, active }: { index: number; active: SystemId | null }
 /*  Automation                                                         */
 /* ------------------------------------------------------------------ */
 
-function AutomationFloor({ index, active }: { index: number; active: SystemId | null }) {
+export function AutomationFloor({ index, active }: { index: number; active: SystemId | null }) {
   const on = active === "automation";
   return (
     <group>
@@ -1411,7 +1411,7 @@ function AutomationFloor({ index, active }: { index: number; active: SystemId | 
 /*  MEP                                                                */
 /* ------------------------------------------------------------------ */
 
-function MepFloor({ active }: { active: SystemId | null }) {
+export function MepFloor({ active }: { active: SystemId | null }) {
   const on = active === "mep";
   return (
     <group>
@@ -1619,7 +1619,7 @@ function Roof({ exploded, focusedFloor, quality }: { exploded: boolean; focusedF
 /*  Focus frame                                                        */
 /* ------------------------------------------------------------------ */
 
-function FloorFrame() {
+export function FloorFrame() {
   return (
     <group position={[0, 0.06, 0]}>
       {[
@@ -1641,7 +1641,7 @@ function FloorFrame() {
 /*  Hotspots                                                           */
 /* ------------------------------------------------------------------ */
 
-function Hotspot({
+export function Hotspot({
   systemId,
   position,
   visible,

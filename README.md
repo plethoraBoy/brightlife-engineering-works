@@ -68,15 +68,18 @@ configured.
 ## 3D / motion system
 
 Routes: `/` (interactive building twin), `/electrical`, `/services`
-(specimen laboratory), `/contact`. The home story writes scroll progress to
-`src/three/sceneState.ts`, read inside `useFrame` by `src/three/HomeScene.tsx`
-and `src/three/BuildingModel.tsx`. Building view modes (complete,
-architectural, structural, per-system isolation, underground, wireframe,
-transparent, x-ray, cutaway, exploded), a guided tour, room presets, a
-bounded first-person walkthrough, and day/evening lighting are driven from
-`HomeExperience.tsx` props. All 3D is procedural geometry — no GLB assets,
-Blender models, or manufacturer-exact product models are used; scenes are
-labelled illustrative.
+(specimen laboratory), `/contact`. The home building is a Blender-authored
+GLB (`public/models/brightlife-building.glb`, source in `blender/`) with
+per-floor groups, photographic CC0 PBR textures, and procedural engineering
+system layers overlaid in the same grid; the earlier procedural building
+remains as an automatic fallback if the GLB fails to load. The home story
+writes scroll progress to `src/three/sceneState.ts`, read inside `useFrame`
+by `src/three/HomeScene.tsx`. Building view modes (complete, architectural,
+structural, per-system isolation, underground, wireframe, transparent,
+x-ray, cutaway, exploded), a guided tour, room presets, a bounded
+first-person walkthrough, and day/evening lighting are driven from
+`HomeExperience.tsx` props. Models are illustrative — not
+manufacturer-exact product models or a real customer project.
 
 ### Run
 

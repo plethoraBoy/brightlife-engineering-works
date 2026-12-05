@@ -486,7 +486,7 @@ export const tourSteps: TourStep[] = [
   { title: "Fire safety, end to end", copy: "Detection on every ceiling, alarm panels at the lobbies, and water pipework from the pump room to each landing.", systemId: "fire", floor: 2, mode: "complete", camera: [12, 12, 13], target: [0, 8.4, 1.2] },
   { title: "Underground", copy: "Below the slab: foundations, underground conduits, water storage, pumps and earthing — the services everything above depends on.", systemId: "mep", floor: null, mode: "underground", camera: [18, 3.5, 20], target: [0, -1.4, 0] },
   { title: "The roof plant", copy: "Air handling, chilled-water plant, tanks and lift overrun — the mechanical heart, coordinated with the electrical riser below.", systemId: "mep", floor: 6, mode: "complete", camera: [15, 15, 17], target: [0, 12.4, 0.4] },
-  { title: "The whole building, taken apart", copy: "Exploded, every layer separates in alignment — structure, floors and services, ready to be put back as one accountable handover.", systemId: null, floor: null, mode: "exploded", camera: [24, 16, 30], target: [0, 9, 0] },
+  { title: "The whole building, taken apart", copy: "Exploded, every layer separates in alignment — structure, floors and services, ready to be put back as one accountable handover.", systemId: null, floor: null, mode: "exploded", camera: [46, 30, 58], target: [0, 13, 0] },
 ];
 
 /* --------------------------------- Rooms --------------------------------- */

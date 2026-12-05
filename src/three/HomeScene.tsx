@@ -1,12 +1,27 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import type { SystemId } from "@/lib/content";
 import { systemById } from "@/lib/content";
 import { Building, type BuildingMode } from "./BuildingModel";
+import { BlenderBuilding } from "./BlenderBuilding";
+
+/* Falls back to the procedural building if the GLB cannot load. */
+class GlbBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    // Intentional: procedural fallback keeps the hero usable.
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 import { clamp, damp, sceneState, type Quality } from "./sceneState";
 
 export interface HomeSceneApi {
@@ -495,15 +510,29 @@ function Scene({
         <Lightformer intensity={0.9} position={[14, 5, -7]} rotation-y={-Math.PI / 2.5} scale={[10, 10, 1]} color="#f4e5cf" />
       </Environment>
 
-      <Building
-        active={activeSystem}
-        focusedFloor={focusedFloor}
-        exploded={exploded}
-        quality={quality}
-        onSelect={onSelect}
-        mode={mode}
-        evening={evening}
-      />
+      <GlbBoundary
+        fallback={
+          <Building
+            active={activeSystem}
+            focusedFloor={focusedFloor}
+            exploded={exploded}
+            quality={quality}
+            onSelect={onSelect}
+            mode={mode}
+            evening={evening}
+          />
+        }
+      >
+        <BlenderBuilding
+          active={activeSystem}
+          focusedFloor={focusedFloor}
+          exploded={exploded}
+          quality={quality}
+          onSelect={onSelect}
+          mode={mode}
+          evening={evening}
+        />
+      </GlbBoundary>
       <ContactShadows
         position={[0, 0.03, 1.2]}
         opacity={evening ? 0.5 : 0.38}
