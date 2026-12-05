@@ -53,3 +53,11 @@ Branch: `render-pipeline` (from `photoreal-blender-rebuild` @ d02d03a). Main unt
 - Each still has beside it `final_0N.blend` in `renders/final/` (PNG + blend gitignored as heavy binaries; present on disk).
 - 2400px WebP copies in `renders/web/` (0.22–0.34MB each) via `blender/to_webp.py`, committed.
 - Visual check (WebP copies): 01/03 convincing photographic detail (glass balustrades, sky reflections, sign band); 04 exploded floors separated with red sprinkler runs, cyan AC units, blue downpipes visible; 05 warm dusk with long shadows. Known weakness carried from Stage 4: flat far ground + blank neighbour side walls in wide views.
+
+## Stage 6 — Motion and system stills
+- Hero: 120 frames 1920×1080 @128sp WebP (q55), smoothstep dolly close→three-quarter. Total 1833s (~15.3s/frame). frame-0001 = 63KB (<300KB ✓), sequence total 7.2MB (<8MB ✓), avg 61KB — no re-encode needed. Poster = frame 1 copy.
+- System stills (1600×1000 @96sp WebP q82, emissive system highlight): electrical/security/network/fire/automation/mep in public/renders/ (9–13s each). MEP highlight reads blown-out pale cyan — logged as weakness.
+- Frames 1/60/120 inspected: smooth pull-back, no pops; frame 120 = wide three-quarter with roof plant + railings.
+
+## Stage 7 — Website
+- SKIPPED: docs/WEBSITE_BRIEF.md missing (per run instructions). No website changes this run.

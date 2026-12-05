@@ -1163,6 +1163,156 @@ if FINALS_DIR:
     cam.location = _sv[4]
     cam.rotation_euler = _sv[5]
 
+HERO_DIR = opt("--render-hero", "")
+if HERO_DIR:
+    import time as _time3
+
+    os.makedirs(HERO_DIR, exist_ok=True)
+    apply_evening(False)
+    _sv = (
+        scene.cycles.samples,
+        scene.render.resolution_x,
+        scene.render.resolution_y,
+        cam_data.lens,
+        cam.location.copy(),
+        cam.rotation_euler.copy(),
+        scene.render.image_settings.file_format,
+        scene.render.image_settings.color_depth,
+        scene.render.image_settings.quality,
+    )
+    scene.cycles.samples = 128
+    scene.render.resolution_x = 1920
+    scene.render.resolution_y = 1080
+    scene.render.image_settings.file_format = "WEBP"
+    scene.render.image_settings.color_depth = "8"
+    scene.render.image_settings.quality = 55
+    _a_loc, _b_loc = Vector((-13, -19, 4.2)), Vector((-32, -42, 19))
+    _a_tgt, _b_tgt = Vector((0, 0, 9.5)), Vector((0, 0, 8.8))
+    _t0 = _time3.time()
+    for _f in range(1, 121):
+        _t = (_f - 1) / 119
+        _e = _t * _t * (3 - 2 * _t)
+        cam.location = _a_loc.lerp(_b_loc, _e)
+        _tgt = _a_tgt.lerp(_b_tgt, _e)
+        cam.rotation_euler = (_tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
+        cam_data.lens = 34 + (42 - 34) * _e
+        scene.render.filepath = os.path.join(HERO_DIR, f"frame-{_f:04d}")
+        bpy.ops.render.render(write_still=True)
+        if _f == 1 or _f % 30 == 0:
+            print(f"HERO_FRAME {_f} elapsed {_time3.time() - _t0:.0f}s POSE {_e:.2f}")
+    print(f"HERO_DONE total_s {_time3.time() - _t0:.0f}")
+    (
+        scene.cycles.samples,
+        scene.render.resolution_x,
+        scene.render.resolution_y,
+        cam_data.lens,
+        scene.render.image_settings.file_format,
+        scene.render.image_settings.color_depth,
+        scene.render.image_settings.quality,
+    ) = _sv[0], _sv[1], _sv[2], _sv[3], _sv[6], _sv[7], _sv[8]
+    cam.location = _sv[4]
+    cam.rotation_euler = _sv[5]
+
+SYSTEMS_DIR = opt("--render-systems", "")
+if SYSTEMS_DIR:
+    import time as _time4
+
+    os.makedirs(SYSTEMS_DIR, exist_ok=True)
+    apply_evening(False)
+    _sv = (
+        scene.cycles.samples,
+        scene.render.resolution_x,
+        scene.render.resolution_y,
+        cam_data.lens,
+        cam.location.copy(),
+        cam.rotation_euler.copy(),
+        scene.render.image_settings.file_format,
+        scene.render.image_settings.color_depth,
+        scene.render.image_settings.quality,
+    )
+    scene.cycles.samples = 96
+    scene.render.resolution_x = 1600
+    scene.render.resolution_y = 1000
+    scene.render.image_settings.file_format = "WEBP"
+    scene.render.image_settings.color_depth = "8"
+    scene.render.image_settings.quality = 82
+
+    _sys_defs = [
+        (
+            "system_electrical",
+            (("db", "mcb", "busbar", "mainpanel", "inverter", "battery", "copperstrip", "battterm", "panelwindow"), (1.0, 0.45, 0.08)),
+            (-7.3, 1.2, 1.65),
+            (-5.6, 4.15, 1.05),
+            20,
+        ),
+        (
+            "system_security",
+            (("dome", "bullet", "secmon", "secscreen", "secd"), (0.15, 0.9, 0.35)),
+            (0.8, -4.6, 1.7),
+            (4.2, -3.4, 1.2),
+            26,
+        ),
+        (
+            "system_network",
+            (("rack", "patch", "portled"), (0.2, 0.5, 1.0)),
+            (4.0, 1.6, 1.6),
+            (5.8, 4.3, 1.1),
+            24,
+        ),
+        (
+            "system_fire",
+            (("firepanel", "mcp", "smoke", "sprinkler"), (1.0, 0.15, 0.1)),
+            (-0.4, -2.6, 1.6),
+            (-1.6, -4.9, 1.4),
+            28,
+        ),
+        (
+            "system_automation",
+            (("luminaire", "screen"), (0.65, 0.35, 1.0)),
+            (1.8, -4.6, FLOOR_H + 1.6),
+            (5.7, -3.2, FLOOR_H + 1.0),
+            26,
+        ),
+        (
+            "system_mep",
+            (("ahu", "chiller", "tank", "pump", "acout", "acfan", "downpipe", "ugdrain", "ugconduit", "ugtank", "roofvent"), (0.1, 0.65, 0.9)),
+            (-9, -9, FLOORS * FLOOR_H + 3.2),
+            (1.5, 0, FLOORS * FLOOR_H + 0.9),
+            32,
+        ),
+    ]
+    for _name, (_pfxs, _col), _loc, _tgt, _lens in _sys_defs:
+        _hl = flat_mat(f"Highlight{_name}", _col, emission=_col, emission_strength=1.2)
+        _orig = {}
+        for _o in bpy.data.objects:
+            if _o.type == "MESH" and any(_o.name.startswith(p) for p in _pfxs):
+                _orig[_o.name] = list(_o.data.materials)
+                _o.data.materials.clear()
+                _o.data.materials.append(_hl)
+        cam_data.lens = _lens
+        cam.location = _loc
+        cam.rotation_euler = (Vector(_tgt) - Vector(_loc)).to_track_quat("-Z", "Y").to_euler()
+        scene.render.filepath = os.path.join(SYSTEMS_DIR, _name)
+        _t0 = _time4.time()
+        bpy.ops.render.render(write_still=True)
+        print(f"RENDERED {scene.render.filepath} TIME_S {_time4.time() - _t0:.1f}")
+        for _o in bpy.data.objects:
+            if _o.name in _orig and _o.type == "MESH":
+                _o.data.materials.clear()
+                for _m in _orig[_o.name]:
+                    _o.data.materials.append(_m)
+    (
+        scene.cycles.samples,
+        scene.render.resolution_x,
+        scene.render.resolution_y,
+        cam_data.lens,
+        scene.render.image_settings.file_format,
+        scene.render.image_settings.color_depth,
+        scene.render.image_settings.quality,
+    ) = _sv[0], _sv[1], _sv[2], _sv[3], _sv[6], _sv[7], _sv[8]
+    cam.location = _sv[4]
+    cam.rotation_euler = _sv[5]
+
 blend_path = opt("--blend", "")
 if blend_path:
     bpy.ops.wm.save_as_mainfile(filepath=blend_path)

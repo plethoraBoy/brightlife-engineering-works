@@ -31,3 +31,5 @@ out
 renders/final/*.png
 renders/final/*.blend
 *.blend1
+
+blender/__pycache__/
