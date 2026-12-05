@@ -714,8 +714,9 @@ def car(name, loc, ry, mat):
     return g
 
 
-car("car1", (10.5, 2.0, 0), math.radians(90), M_CAR1)
-car("car2", (10.5, -3.6, 0), math.radians(-90), M_CAR2)
+if "--omit-trees-cars" not in argv:
+    car("car1", (10.5, 2.0, 0), math.radians(90), M_CAR1)
+    car("car2", (10.5, -3.6, 0), math.radians(-90), M_CAR2)
 
 # Neighbours (set back, generated facade texture with window grid)
 def facade_image(name, base, cols=16, rows=12):
@@ -835,9 +836,10 @@ def tree(name, loc, s=1.0, seed=1):
     return g
 
 
-for (tx, ty, ts, seed) in [(-10.5, -4.5, 2.2, 3), (-11.3, 2.6, 1.9, 17), (10.6, -5.6, 2.1, 29),
-                            (11.4, 3.5, 2.4, 41), (-9.6, -9.2, 1.7, 53), (9.7, -9.7, 1.8, 67)]:
-    tree(f"tree{seed}", (tx, ty, 0), s=ts, seed=seed)
+if "--omit-trees-cars" not in argv:
+    for (tx, ty, ts, seed) in [(-10.5, -4.5, 2.2, 3), (-11.3, 2.6, 1.9, 17), (10.6, -5.6, 2.1, 29),
+                                (11.4, 3.5, 2.4, 41), (-9.6, -9.2, 1.7, 53), (9.7, -9.7, 1.8, 67)]:
+        tree(f"tree{seed}", (tx, ty, 0), s=ts, seed=seed)
 
 # Street lights
 lamp_heads = []
@@ -917,6 +919,12 @@ sky.sun_rotation = math.radians(35)
 sky.altitude = 100
 wl.new(sky.outputs[0], bg.inputs["Color"])
 wl.new(bg.outputs[0], wout.inputs["Surface"])
+HDRI_PATH = opt("--hdri", "")
+if HDRI_PATH and os.path.exists(HDRI_PATH):
+    _env = wn.new("ShaderNodeTexEnvironment")
+    _env.image = bpy.data.images.load(HDRI_PATH)
+    wl.new(_env.outputs["Color"], bg.inputs["Color"])
+    print(f"HDRI_ACTIVE {HDRI_PATH}")
 
 sun_data = bpy.data.lights.new("Sun", "SUN")
 sun_data.energy = 4.2

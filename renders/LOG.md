@@ -35,3 +35,8 @@ Branch: `render-pipeline` (from `photoreal-blender-rebuild` @ d02d03a). Main unt
 - Collections: objects classified into STRUCTURE / GLAZING / MEP / SITE (by material/object prefix/top-parent) at build end; parenting unchanged.
 - Materials: CC0 photographic PBR already in use (PolyHaven). ambientCG API probed once — response had no usable asset id in this environment; kept PolyHaven CC0 maps (same license class), logged in ASSETS.md.
 - `python -m py_compile blender/build_building.py` OK.
+
+## Stage 3 — Chennai environment
+- HDRI: Poly Haven CC0 `kloppenheim_06_puresky` (2k .hdr, 4,434,394 bytes) → `assets/hdri/kloppenheim_06_puresky.hdr`; wired via `--hdri` (TexEnvironment replaces Nishita sky in world; sun kept as matched directional).
+- Trees/cars: NO CC0 tree/car/people models sourced → omitted from this run's stills via `--omit-trees-cars` (script-authored placeholder trees/cars excluded). Logged in ASSETS.md. Street context retained (road/kerb/footpath/compound/gate/parking/streetlights/neighbours).
+- PARTIAL: environment is stills-only in this run; web GLB unchanged.

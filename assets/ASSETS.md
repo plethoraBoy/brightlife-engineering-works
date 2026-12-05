@@ -32,11 +32,21 @@ No ambientCG downloads were made in this run.
   illustrative models in `blender/build_building.py`. Not manufacturer
   models, not a real customer project.
 
-## HDRI
-- (Stage 3 will record the Poly Haven CC0 HDRI used, if any.)
+## HDRI (CC0 — Poly Haven)
+| Asset id | File | Used for |
+|---|---|---|
+| kloppenheim_06_puresky | assets/hdri/kloppenheim_06_puresky.hdr (2k, 4.4MB) | World environment lighting for still renders |
+
+Source: https://api.polyhaven.com/files/kloppenheim_06_puresky
+(dl.polyhaven.org/.../kloppenheim_06_puresky_2k.hdr). Author: Poly Haven
+contributors. License: CC0-1.0. Sun light kept as a separate directional
+matched approximately to the soft-sky HDRI (daylight renders).
 
 ## Trees / cars / people
-- No CC0 tree, car, or people models were sourced in the previous run.
-  Previous stills used script-authored displaced-canopy trees and cars.
-  Per Stage 3 rules those placeholders are omitted from this run's stills
-  (see LOG Stage 3) unless a licensed source is added here.
+- No CC0 tree, car, or people models were sourced. Previous stills used
+  script-authored displaced-canopy trees and cars, which the Stage 3 rules
+  classify as placeholders. They are therefore OMITTED from this run's
+  stills via `--omit-trees-cars` (flag in build_building.py; GLB/web model
+  unchanged). Street context retained: road, kerb/footpath, compound wall,
+  gate, parking pad + bay lines, streetlights, bollards, neighbouring
+  buildings (generated facade texture).
