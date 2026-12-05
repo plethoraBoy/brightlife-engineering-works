@@ -35,3 +35,5 @@ renders/final/*.blend
 blender/__pycache__/
 
 blender/source.blend
+
+assets/baked/diffuse_*.png
