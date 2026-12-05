@@ -852,7 +852,7 @@ for bx in (-3.4, 3.4):
     cyl("bollard", (bx, -9.6, 0.45), 0.09, 0.9, M_STEEL, site, verts=14)
 
 # Large ground plane far field
-M_FAR = pbr_mat("FarField", "concrete_floor_01_diff", None, scale=0.08, tint=(0.34, 0.34, 0.32))
+M_FAR = pbr_mat("FarField", "concrete_floor_01_diff", None, scale=0.16, tint=(0.5, 0.48, 0.44))
 box("farfield", (0, 0, -0.56), (220, 220, 0.1), M_FAR, site, bevel=0)
 
 # -------------------------------------------------------------------------- #
@@ -976,7 +976,7 @@ def apply_evening(on):
     sky.sun_elevation = math.radians(7 if on else 52)
     sky.sun_rotation = math.radians(115 if on else 35)
     sky.altitude = 60 if on else 100
-    bg.inputs["Strength"].default_value = 0.3 if on else 0.38
+    bg.inputs["Strength"].default_value = 0.3 if on else 0.6
     sun_data.energy = 2.4 if on else 2.7
     sun_data.color = (1.0, 0.72, 0.45) if on else (1.0, 0.95, 0.86)
     for lh in lamp_heads:
@@ -1029,6 +1029,45 @@ if INTERIOR_DIR:
     cam_data.lens = _orig_lens
     cam.location = _orig_loc
     cam.rotation_euler = _orig_rot
+
+TEST_DIR = opt("--render-test-views", "")
+if TEST_DIR:
+    import time as _time
+
+    os.makedirs(TEST_DIR, exist_ok=True)
+    apply_evening(False)
+    _sv = (
+        scene.cycles.samples,
+        scene.render.resolution_x,
+        scene.render.resolution_y,
+        cam_data.lens,
+        cam.location.copy(),
+        cam.rotation_euler.copy(),
+    )
+    scene.cycles.samples = 64
+    scene.render.resolution_x = 1280
+    scene.render.resolution_y = 720
+
+    def _view(name, loc, target, lens):
+        cam_data.lens = lens
+        cam.location = loc
+        cam.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        scene.render.filepath = os.path.join(TEST_DIR, name)
+        _t0 = _time.time()
+        bpy.ops.render.render(write_still=True)
+        print(f"RENDERED {scene.render.filepath} TIME_S {_time.time() - _t0:.1f}")
+
+    _view("test_lowangle.png", (-13, -17, 2.2), (0, 0, 9.5), 32)
+    _view("test_threequarter.png", (-34, -44, 20), (0, 0, 9.0), 46)
+    _view("test_elevated.png", (-38, -38, 34), (0, 0, 7.0), 40)
+    (
+        scene.cycles.samples,
+        scene.render.resolution_x,
+        scene.render.resolution_y,
+        cam_data.lens,
+    ) = _sv[0], _sv[1], _sv[2], _sv[3]
+    cam.location = _sv[4]
+    cam.rotation_euler = _sv[5]
 
 blend_path = opt("--blend", "")
 if blend_path:

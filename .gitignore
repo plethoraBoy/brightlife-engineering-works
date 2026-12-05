@@ -26,3 +26,8 @@ out
 *.njsproj
 *.sln
 *.sw?
+
+# Render pipeline heavy binaries (kept on disk, WebP copies committed)
+renders/final/*.png
+renders/final/*.blend
+*.blend1
