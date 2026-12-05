@@ -6,6 +6,7 @@ import { ContactShadows } from "@react-three/drei";
 import { EffectComposer, SSAO } from "@react-three/postprocessing";
 import * as THREE from "three";
 import type { SystemId } from "@/lib/content";
+import { systemById } from "@/lib/content";
 import type { BuildingMode } from "./BuildingModel";
 import { BuildingScene } from "./BuildingScene";
 
@@ -53,25 +54,29 @@ interface HomeSceneProps {
 
 /* Camera path through the scroll story. */
 const CAMERA_STORY: { at: number; position: [number, number, number]; target: [number, number, number] }[] = [
-  { at: 0, position: [26, 11, 33], target: [0, 3.8, 0] },
-  { at: 0.14, position: [12, 7.5, 15], target: [0, 3.6, 0] },
-  { at: 0.3, position: [7.5, 6.5, 11], target: [0, 3.5, 0] },
-  { at: 0.44, position: [3.4, 8.0, 7.5], target: [0, 3.6, 0] },
-  { at: 0.6, position: [11, 9.5, 13], target: [0, 3.8, 0] },
-  { at: 0.76, position: [8.4, 5.2, 10.5], target: [2.4, 2.6, 2.0] },
-  { at: 0.9, position: [10, 8.5, 13], target: [0, 3.6, 0] },
-  { at: 1, position: [26, 11, 33], target: [0, 3.8, 0] },
+  { at: 0, position: [33, 19.5, 42], target: [0, 8.8, 0] },
+  { at: 0.14, position: [14, 10.5, 18], target: [0, 8.4, 0] },
+  { at: 0.3, position: [7.5, 7.5, 12], target: [0, 8.2, 0] },
+  { at: 0.44, position: [3.4, 9.0, 7.5], target: [0, 8.6, 0] },
+  { at: 0.6, position: [13, 15.5, 15], target: [0, 8.8, 0] },
+  { at: 0.76, position: [8.4, 5.2, 10.5], target: [2.4, 3.1, 2.0] },
+  { at: 0.9, position: [11, 10.5, 14], target: [0, 8.4, 0] },
+  { at: 1, position: [33, 19.5, 42], target: [0, 8.8, 0] },
 ];
 
-const DEFAULT_VIEW = { theta: 0.667, phi: 1.34, radius: 40, target: [0, 3.8, 0] as [number, number, number] };
+const DEFAULT_VIEW = { theta: 0.667, phi: 1.34, radius: 55, target: [0, 8.8, 0] as [number, number, number] };
 
 function CameraRig({
+  activeSystem,
+  focusedFloor,
   reduced,
   scrollActive,
   walk,
   apiRef,
   onClear,
 }: {
+  activeSystem: SystemId | null;
+  focusedFloor: number | null;
   reduced: boolean;
   scrollActive: boolean;
   walk: boolean;
@@ -79,19 +84,24 @@ function CameraRig({
   onClear: () => void;
 }) {
   const walkRef = useRef({ x: 0, z: 4.2, yaw: Math.PI, pitch: 0, active: false });
+  const floorY = focusedFloor !== null && focusedFloor < 6 ? focusedFloor * 3.2 : 0;
+  const floorYRef = useRef(floorY);
+  useEffect(() => {
+    floorYRef.current = floorY;
+  }, [floorY]);
   const { camera, gl, size } = useThree();
   const mobile = size.width < 760;
 
   const view = useRef({
     theta: DEFAULT_VIEW.theta,
     phi: DEFAULT_VIEW.phi,
-    radius: mobile ? 52 : DEFAULT_VIEW.radius,
+    radius: mobile ? 70 : DEFAULT_VIEW.radius,
     target: new THREE.Vector3(...DEFAULT_VIEW.target),
   });
   const goal = useRef({
     theta: DEFAULT_VIEW.theta,
     phi: DEFAULT_VIEW.phi,
-    radius: mobile ? 52 : DEFAULT_VIEW.radius,
+    radius: mobile ? 70 : DEFAULT_VIEW.radius,
     target: new THREE.Vector3(...DEFAULT_VIEW.target),
   });
   const mode = useRef<"idle" | "focus" | "drag" | "scroll">("idle");
@@ -106,7 +116,7 @@ function CameraRig({
     () => ({
       theta: DEFAULT_VIEW.theta,
       phi: DEFAULT_VIEW.phi,
-      radius: mobile ? 52 : DEFAULT_VIEW.radius,
+      radius: mobile ? 70 : DEFAULT_VIEW.radius,
       target: new THREE.Vector3(...DEFAULT_VIEW.target),
     }),
     [mobile],
@@ -136,7 +146,7 @@ function CameraRig({
       walkRef.current.yaw = 1.72;
       walkRef.current.pitch = -0.02;
       mode.current = "focus";
-      const startY = 1.6;
+      const startY = (focusedFloor !== null && focusedFloor < 6 ? focusedFloor * 3.2 : 0) + 1.6;
       camera.position.set(-3.4, startY, 4.4);
       camera.lookAt(3, startY - 0.25, 3.2);
     } else {
@@ -151,9 +161,19 @@ function CameraRig({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walk]);
 
-  /* Return to the default framing when the scroll story or walk ends. */
+  /* React to a system or floor request. */
   useEffect(() => {
     if (walk || scrollActive) return;
+    if (activeSystem) {
+      const system = systemById(activeSystem);
+      setFromCamera(system.camera, system.focus);
+      return;
+    }
+    if (focusedFloor !== null) {
+      const y = focusedFloor >= 6 ? 19.2 : focusedFloor * 3.2;
+      setFromCamera([14.5, y + 7.5, 16], [0, y + 1.5, 0]);
+      return;
+    }
     goal.current = {
       theta: defaults.theta,
       phi: defaults.phi,
@@ -162,7 +182,7 @@ function CameraRig({
     };
     mode.current = "focus";
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scrollActive, walk]);
+  }, [activeSystem, focusedFloor, scrollActive, walk]);
 
   useEffect(() => {
     view.current = {
@@ -362,7 +382,7 @@ function CameraRig({
 
     if (walkRef.current.active) {
       const w = walkRef.current;
-      const eyeY = 1.6;
+      const eyeY = floorYRef.current + 1.6;
       camera.position.set(
         damp(camera.position.x, w.x, 7, dt),
         damp(camera.position.y, eyeY, 7, dt),
@@ -440,6 +460,7 @@ function Exposure({ evening }: { evening: boolean }) {
 
 function Scene({
   activeSystem,
+  focusedFloor,
   exploded,
   mode,
   evening,
@@ -448,6 +469,7 @@ function Scene({
   reduced,
   scrollActive,
   apiRef,
+  onSelect,
   onClear,
   onReady,
   tier,
@@ -493,8 +515,10 @@ function Scene({
       <GlbBoundary fallback={null}>
         <BuildingScene
           active={activeSystem}
+          focusedFloor={focusedFloor}
           exploded={exploded}
           quality={quality}
+          onSelect={onSelect}
           mode={mode}
           tier={tier}
           onFrameTime={onFrameTime}
@@ -517,6 +541,8 @@ function Scene({
       )}
 
       <CameraRig
+        activeSystem={activeSystem}
+        focusedFloor={focusedFloor}
         reduced={reduced}
         scrollActive={scrollActive}
         walk={walk}
@@ -548,7 +574,7 @@ export default function HomeScene(props: HomeSceneProps) {
       shadows={quality === "high" && tier < 2}
       dpr={dpr}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-      camera={{ fov: mobile ? 46 : 35, near: 0.1, far: 220, position: [26, 11, 33] }}
+      camera={{ fov: mobile ? 46 : 35, near: 0.1, far: 220, position: [33, 19.5, 42] }}
       frameloop={paused ? "never" : "always"}
       onPointerMissed={onClear}
       onCreated={({ gl }) => {
