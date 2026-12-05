@@ -23,5 +23,14 @@ Rebuild:
 blender -b --factory-startup --python blender/build_building.py -- \
   --texdir <dir with the CC0 jpgs> \
   --render-day day.png --render-evening evening.png \
-  --glb public/models/brightlife-building.glb
+  --render-interiors <dir> \
+  --glb brightlife-raw.glb
+
+# Web optimization (Draco geometry + WebP/KTX2 textures):
+npx @gltf-transform/cli optimize brightlife-raw.glb \
+  public/models/brightlife-building.glb \
+  --compress draco --texture-compress webp
 ```
+
+The web viewer loads the Draco decoder from `public/draco/` (copied from the
+three.js examples dir).

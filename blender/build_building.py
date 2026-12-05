@@ -153,6 +153,48 @@ def glass_mat():
     return mat
 
 
+def leaf_card_material():
+    """Alpha-card leaf texture (generated PNG) for scattered foliage cards."""
+    path = os.path.join(TEXDIR, "leaf_alpha.png")
+    if not os.path.exists(path):
+        import random as _random
+
+        rng = _random.Random(4242)
+        S = 512
+        img = bpy.data.images.new("LeafAlpha", S, S, alpha=True)
+        px = [0.0] * (S * S * 4)
+        tones = [(0.13, 0.22, 0.08), (0.2, 0.3, 0.12), (0.26, 0.36, 0.15), (0.1, 0.17, 0.06)]
+        for _ in range(130):
+            cx, cy = rng.uniform(20, S - 20), rng.uniform(20, S - 20)
+            rx, ry = rng.uniform(9, 24), rng.uniform(4, 9)
+            tone = tones[rng.randrange(len(tones))]
+            x0, x1 = max(0, int(cx - rx)), min(S - 1, int(cx + rx))
+            y0, y1 = max(0, int(cy - ry)), min(S - 1, int(cy + ry))
+            for yy in range(y0, y1 + 1):
+                for xx in range(x0, x1 + 1):
+                    if ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 < 1.0:
+                        i = (yy * S + xx) * 4
+                        px[i], px[i + 1], px[i + 2], px[i + 3] = tone[0], tone[1], tone[2], 1.0
+        img.pixels = px
+        img.filepath_raw = path
+        img.file_format = "PNG"
+        img.save()
+    mat = bpy.data.materials.new("LeafCards")
+    mat.use_nodes = True
+    mat.blend_method = "CLIP"
+    mat.alpha_threshold = 0.45
+    mat.use_backface_culling = False
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 0.9
+    itex = nodes.new("ShaderNodeTexImage")
+    itex.image = _IMG_CACHE.get(path) or bpy.data.images.load(path)
+    _IMG_CACHE[path] = itex.image
+    links.new(itex.outputs["Color"], bsdf.inputs["Base Color"])
+    links.new(itex.outputs["Alpha"], bsdf.inputs["Alpha"])
+    return mat
+
+
 def leaf_mat():
     """Mottled leaf texture baked to an image file so it exports to glTF
     (procedural noise nodes do not). Generated once into TEXDIR."""
@@ -191,7 +233,7 @@ M_PLASTER_INT = pbr_mat("PlasterInt", "painted_plaster_wall_diff", None, scale=0
 M_CONCRETE = pbr_mat("Concrete", "brushed_concrete_diff", "brushed_concrete_rough", scale=0.5, tint=(0.88, 0.86, 0.8))
 M_CONC_FLOOR = pbr_mat("ConcreteFloor", "concrete_floor_01_diff", None, scale=0.35)
 M_ASPHALT = pbr_mat("Asphalt", "asphalt_01_diff", "asphalt_01_rough", scale=0.22)
-M_MARBLE = pbr_mat("MarbleTile", "marble_tiles_diff", None, scale=0.55, rough_base=0.35)
+M_MARBLE = pbr_mat("MarbleTile", "marble_tiles_diff", None, scale=0.2, rough_base=0.35)
 M_WOOD = pbr_mat("OakWood", "oak_wood_planks_diff", None, scale=0.6, rough_base=0.55)
 M_GREY = pbr_mat("GreyPlaster", "grey_plaster_diff", None, scale=0.4, tint=(0.8, 0.79, 0.75))
 M_ALU = flat_mat("Aluminium", (0.32, 0.34, 0.34), metallic=0.9, roughness=0.38)
@@ -710,6 +752,11 @@ def tree(name, loc, s=1.0, seed=1):
     ]
     tex = bpy.data.textures.new(name + "Disp", type="CLOUDS")
     tex.noise_scale = 2.4
+    global M_LEAF_CARD
+    try:
+        M_LEAF_CARD
+    except NameError:
+        M_LEAF_CARD = leaf_card_material()
     for i, (bx, by, bz, br) in enumerate(blobs):
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=br * s, location=(bx * s, by * s, bz * s))
         o = bpy.context.active_object
@@ -723,6 +770,30 @@ def tree(name, loc, s=1.0, seed=1):
         disp.mid_level = 0.5
         o.data.materials.append(M_LEAF)
         parent_to(o, g, keep_world=False)
+    # Leaf cards scattered over canopy surfaces for close-up foliage detail.
+    import random as _random
+
+    rng = _random.Random(seed * 7919 + 13)
+    for _ in range(42):
+        bx, by, bz, br = blobs[rng.randrange(len(blobs))]
+        u = rng.uniform(-1.0, 1.0)
+        th = rng.uniform(0, math.tau)
+        r_xy = math.sqrt(max(0.0, 1.0 - u * u))
+        rr = br * s * rng.uniform(0.92, 1.12)
+        loc = (
+            (bx + r_xy * math.cos(th)) * s * 0.9,
+            (by + r_xy * math.sin(th)) * s * 0.9,
+            bz * s + u * br * s * 0.95,
+        )
+        bpy.ops.mesh.primitive_plane_add(
+            size=rng.uniform(0.5, 0.85),
+            location=loc,
+            rotation=(rng.uniform(0, math.tau), rng.uniform(0, math.tau), rng.uniform(0, math.tau)),
+        )
+        card = bpy.context.active_object
+        card.name = "leafcard"
+        card.data.materials.append(M_LEAF_CARD)
+        parent_to(card, g, keep_world=False)
     return g
 
 
@@ -826,6 +897,34 @@ if RENDER_EVE and not DAY_ONLY:
     apply_evening(True)
     render_to(RENDER_EVE)
 
+INTERIOR_DIR = opt("--render-interiors", "")
+if INTERIOR_DIR:
+    os.makedirs(INTERIOR_DIR, exist_ok=True)
+    apply_evening(False)
+    _orig_samples = scene.cycles.samples
+    _orig_lens = cam_data.lens
+    _orig_loc = cam.location.copy()
+    _orig_rot = cam.rotation_euler.copy()
+
+    def _interior(name, loc, target, lens):
+        cam_data.lens = lens
+        cam.location = loc
+        cam.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        scene.cycles.samples = 64
+        scene.view_settings.exposure = 1.15
+        scene.render.filepath = os.path.join(INTERIOR_DIR, name)
+        bpy.ops.render.render(write_still=True)
+        print(f"RENDERED {scene.render.filepath}")
+
+    _interior("interior_office.png", (0.5, -3.6, 2 * FLOOR_H + 1.65), (2.4, -0.4, 2 * FLOOR_H + 0.9), 22)
+    _interior("interior_electrical.png", (-7.3, 1.2, 1.65), (-5.6, 4.15, 1.05), 20)
+    _interior("interior_lobby.png", (-3.4, -4.4, 1.6), (1.6, 0.4, 1.1), 24)
+    scene.view_settings.exposure = 0.0
+    scene.cycles.samples = _orig_samples
+    cam_data.lens = _orig_lens
+    cam.location = _orig_loc
+    cam.rotation_euler = _orig_rot
+
 blend_path = opt("--blend", "")
 if blend_path:
     bpy.ops.wm.save_as_mainfile(filepath=blend_path)
@@ -877,15 +976,8 @@ if GLB_PATH:
         except Exception as exc:  # noqa: BLE001
             print(f"JOIN_SKIPPED {key} {exc}")
 
-    # Downscale photographic textures to 512px for web-sized GLB.
-    for img in list(bpy.data.images):
-        try:
-            w0, h0 = img.size
-            if w0 > 512:
-                img.scale(512, max(1, int(512 * h0 / w0)))
-        except Exception as exc:  # noqa: BLE001
-            print(f"IMG_SCALE_SKIPPED {img.name} {exc}")
-
+    # Textures stay at authored 1k here; size is reduced downstream with
+    # gltf-transform (WebP + Draco), which keeps this export faithful.
     bpy.ops.object.select_all(action="DESELECT")
     for o in scene.objects:
         if o.type not in ("CAMERA", "LIGHT"):

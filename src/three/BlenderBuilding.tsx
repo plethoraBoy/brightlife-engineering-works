@@ -66,7 +66,7 @@ export function BlenderBuilding({
   onSelect,
   mode = "complete",
 }: BlenderBuildingProps) {
-  const { scene } = useGLTF(MODEL_URL);
+  const { scene } = useGLTF(MODEL_URL, "/draco/");
   const overlayRefs = useRef<(THREE.Group | null)[]>([]);
   const effectiveActive = MODE_SYSTEM[mode] ?? active;
   const explodedEff = exploded || mode === "exploded";
