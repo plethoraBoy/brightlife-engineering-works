@@ -2,12 +2,13 @@
 
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
+import { ContactShadows } from "@react-three/drei";
+import { EffectComposer, SSAO } from "@react-three/postprocessing";
 import * as THREE from "three";
 import type { SystemId } from "@/lib/content";
 import { systemById } from "@/lib/content";
 import { Building, type BuildingMode } from "./BuildingModel";
-import { BlenderBuilding } from "./BlenderBuilding";
+import { BuildingScene } from "./BuildingScene";
 
 /* Falls back to the procedural building if the GLB cannot load. */
 class GlbBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
@@ -46,6 +47,9 @@ interface HomeSceneProps {
   onSelect: (id: SystemId) => void;
   onClear: () => void;
   onReady: () => void;
+  /** Adaptive quality tier 0..5 (see BuildingScene / HomeExperience). */
+  tier: number;
+  onFrameTime?: (ms: number) => void;
 }
 
 /* Camera path through the scroll story. */
@@ -468,9 +472,11 @@ function Scene({
   onSelect,
   onClear,
   onReady,
+  tier,
+  onFrameTime,
 }: Omit<HomeSceneProps, "paused">) {
   const light = useRef<THREE.DirectionalLight>(null);
-  const shadows = quality === "high";
+  const shadows = quality === "high" && tier < 2;
 
   return (
     <>
@@ -504,12 +510,7 @@ function Scene({
       )}
       <Exposure evening={evening} />
 
-      <Environment resolution={quality === "high" ? 256 : 128} frames={1}>
-        <Lightformer intensity={2.6} position={[0, 13, 0]} rotation-x={Math.PI / 2} scale={[24, 24, 1]} color="#fff5e6" />
-        <Lightformer intensity={1.1} position={[-13, 6, 9]} rotation-y={Math.PI / 3} scale={[12, 12, 1]} color="#dfeaf1" />
-        <Lightformer intensity={0.9} position={[14, 5, -7]} rotation-y={-Math.PI / 2.5} scale={[10, 10, 1]} color="#f4e5cf" />
-      </Environment>
-
+      {/* HDRI environment is applied by BuildingScene (PMREM from CC0 puresky). */}
       <GlbBoundary
         fallback={
           <Building
@@ -523,14 +524,15 @@ function Scene({
           />
         }
       >
-        <BlenderBuilding
+        <BuildingScene
           active={activeSystem}
           focusedFloor={focusedFloor}
           exploded={exploded}
           quality={quality}
           onSelect={onSelect}
           mode={mode}
-          evening={evening}
+          tier={tier}
+          onFrameTime={onFrameTime}
         />
       </GlbBoundary>
       <ContactShadows
@@ -542,6 +544,12 @@ function Scene({
         resolution={512}
         color="#2e2a22"
       />
+
+      {tier < 3 && quality === "high" && (
+        <EffectComposer multisampling={0}>
+          <SSAO intensity={0.8} radius={0.35} bias={0.02} samples={16} />
+        </EffectComposer>
+      )}
 
       <CameraRig
         activeSystem={activeSystem}
@@ -567,13 +575,15 @@ function ReadySignal({ onReady }: { onReady: () => void }) {
 }
 
 export default function HomeScene(props: HomeSceneProps) {
-  const { paused, quality, onClear } = props;
+  const { paused, quality, onClear, tier } = props;
   const mobile = typeof window !== "undefined" && window.innerWidth < 760;
+  const dpr: [number, number] =
+    tier === 0 ? [1, 2] : tier === 1 ? [1, 1.5] : tier === 2 ? [1, 1.25] : [1, 1];
 
   return (
     <Canvas
-      shadows={quality === "high"}
-      dpr={quality === "high" ? [1, 1.75] : [1, 1.25]}
+      shadows={quality === "high" && tier < 2}
+      dpr={dpr}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       camera={{ fov: mobile ? 46 : 35, near: 0.1, far: 220, position: [33, 19.5, 42] }}
       frameloop={paused ? "never" : "always"}
