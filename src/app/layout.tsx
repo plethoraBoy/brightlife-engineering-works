@@ -1,69 +1,87 @@
-import type { Metadata, Viewport } from "next";
+﻿import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Anton, Space_Grotesk, Space_Mono } from "next/font/google";
+import { IBM_Plex_Mono, Instrument_Sans, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
-import ScrollTools from "@/components/ScrollTools";
 
-const anton = Anton({
+const display = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
   display: "swap",
-  variable: "--font-anton",
+  variable: "--font-instrument-serif",
 });
 
-const grotesk = Space_Grotesk({
+const sans = Instrument_Sans({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   display: "swap",
-  variable: "--font-grotesk",
+  variable: "--font-instrument-sans",
 });
 
-const mono = Space_Mono({
+const mono = IBM_Plex_Mono({
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500"],
   display: "swap",
-  variable: "--font-mono-space",
+  variable: "--font-plex-mono",
 });
+
+const siteUrl = "https://brightlife-engineering-works.vercel.app";
+const title = "BrightLife Engineering Works — Building systems, engineered as one";
+const description =
+  "BrightLife Engineering Works designs, installs and maintains electrical, CCTV, access control, networking, automation, fire safety and MEP systems across Chennai.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://brightlife-engineering-works.vercel.app"),
+  metadataBase: new URL(siteUrl),
   title: {
-    default: "Brightlife Engineering Works — Systems, live on site",
-    template: "%s / Brightlife Engineering Works",
+    default: title,
+    template: "%s / BrightLife Engineering Works",
   },
-  description:
-    "Brightlife Engineering Works designs, installs and maintains security, surveillance, networking, automation and safety systems across Chennai and beyond.",
+  description,
   keywords: [
-    "Brightlife Engineering Works",
+    "BrightLife Engineering Works",
+    "electrical works Chennai",
     "CCTV Chennai",
-    "security systems",
-    "network infrastructure",
+    "access control Chennai",
+    "structured cabling",
     "home automation",
-    "fire safety",
+    "hotel automation",
+    "fire alarm systems",
     "MEP engineering",
+    "Chennai",
   ],
   openGraph: {
-    title: "Brightlife Engineering Works — Systems, live on site",
-    description:
-      "Security, surveillance, networking, automation and safety — one team, one accountable system.",
+    title,
+    description,
     type: "website",
     locale: "en_IN",
+    url: siteUrl,
+    siteName: "BrightLife Engineering Works",
+    images: [
+      {
+        url: "/og-hero.svg",
+        width: 1200,
+        height: 630,
+        alt: "BrightLife Engineering Works — a cutaway architectural model of a building with its engineering systems exposed",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/og-hero.svg"],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0d0f",
-  colorScheme: "dark",
+  themeColor: "#f2efe8",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html
-      lang="en"
-      data-scroll-behavior="smooth"
-      className={`${anton.variable} ${grotesk.variable} ${mono.variable}`}
-    >
+    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
       <body>
         <a className="skip-link" href="#main">
           Skip to content
@@ -71,7 +89,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <SiteNav />
         {children}
         <SiteFooter />
-        <ScrollTools />
       </body>
     </html>
   );

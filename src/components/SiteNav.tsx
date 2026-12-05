@@ -3,49 +3,26 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
-import Brand from "./Brand";
+import { contact } from "@/lib/content";
 import "./SiteNav.css";
 
 const links = [
-  { label: "INDEX", href: "/", num: "01", section: "top" },
-  { label: "ELECTRICAL", href: "/#electrical-works", num: "02", section: "electrical-works" },
-  { label: "REMIT", href: "/#remit", num: "03", section: "remit" },
-  { label: "SYSTEMS", href: "/services", num: "04", section: "services" },
-  { label: "BRIEF", href: "/#brief", num: "05", section: "brief" },
-  { label: "CONTACT", href: "/contact", num: "06", section: "contact" },
+  { label: "Home", href: "/" },
+  { label: "Systems", href: "/services" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export default function SiteNav() {
   const pathname = usePathname();
-  const [progress, setProgress] = useState(0);
-  const [active, setActive] = useState("top");
+  const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => {
-      const doc = document.documentElement;
-      const max = doc.scrollHeight - doc.clientHeight;
-      setProgress(max > 0 ? doc.scrollTop / max : 0);
-
-      if (pathname !== "/") return;
-      const marker = window.scrollY + window.innerHeight * 0.35;
-      let current = "top";
-      for (const id of ["electrical-works", "remit", "brief"]) {
-        const element = document.getElementById(id);
-        if (element && element.offsetTop <= marker) current = id;
-      }
-      setActive(current);
-    };
-
+    const onScroll = () => setSolid(window.scrollY > 32);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [pathname]);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -59,104 +36,110 @@ export default function SiteNav() {
     };
   }, [open]);
 
-  const isActive = (link: (typeof links)[number]) => {
-    if (pathname === "/services") return link.section === "services";
-    if (pathname === "/contact") return link.section === "contact";
-    return link.section === active;
-  };
-
   return (
     <>
-      <header className="topbar">
-        <div className="wrap topbar__inner">
-          <Brand />
+      <header className={`nav${solid || pathname !== "/" ? " nav--solid" : ""}`}>
+        <div className="nav__inner">
+          <Link className="nav__brand" href="/">
+            <span className="nav__mark" aria-hidden="true">
+              <span />
+              <span />
+            </span>
+            <span className="nav__name">
+              <span className="nav__name-main">Brightlife</span>
+              <span className="nav__name-sub">Engineering Works</span>
+            </span>
+          </Link>
 
-          <nav className="topbar__links" aria-label="Primary navigation">
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`topbar__link ${isActive(link) ? "topbar__link--on" : ""}`}
-                aria-current={isActive(link) ? "page" : undefined}
-              >
-                <span className="topbar__num">{link.num}</span>
-                {link.label}
-              </Link>
-            ))}
+          <nav className="nav__links" aria-label="Primary">
+            {links.map((link) => {
+              const active =
+                link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="nav__link"
+                  aria-current={active ? "page" : undefined}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
           </nav>
 
-          <div className="topbar__right">
-            <span className="topbar__status">
-              <span className="live-dot" /> SYSTEM ONLINE
-            </span>
-            <Link href="/contact" className="topbar__cta">
-              START A PROJECT <span aria-hidden="true">↗</span>
-            </Link>
+          <div className="nav__right">
+            <a className="nav__phone" href={contact.phoneHref}>
+              <span className="nav__phone-label">Chennai</span>
+              {contact.phone}
+            </a>
             <button
               type="button"
-              className={`burger ${open ? "burger--on" : ""}`}
+              className={`nav__toggle${open ? " is-open" : ""}`}
               onClick={() => setOpen((value) => !value)}
-              aria-label={open ? "Close menu" : "Open menu"}
               aria-expanded={open}
+              aria-controls="site-menu"
+              aria-label={open ? "Close menu" : "Open menu"}
             >
               <span />
               <span />
             </button>
           </div>
         </div>
-        <span className="topbar__progress" style={{ transform: `scaleX(${progress})` }} />
       </header>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            className="drawer"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.28 }}
-          >
-            <span className="grid-lines" aria-hidden="true" />
-            <span className="drawer__glow" aria-hidden="true" />
-            <span className="brackets" aria-hidden="true" />
-
-            <div className="wrap drawer__head">
-              <Brand onClick={() => setOpen(false)} />
-              <button
-                type="button"
-                className="drawer__close"
+      <div
+        id="site-menu"
+        className={`menu${open ? " is-open" : ""}`}
+        aria-hidden={!open}
+        inert={open ? undefined : true}
+      >
+        <div className="menu__inner">
+          <nav className="menu__nav" aria-label="Menu">
+            {links.map((link, index) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="menu__link"
                 onClick={() => setOpen(false)}
               >
-                CLOSE ✕
-              </button>
-            </div>
+                <span className="mono menu__link-index">0{index + 1}</span>
+                <span className="menu__link-label">{link.label}</span>
+                <span className="menu__link-arrow" aria-hidden="true">
+                  ↗
+                </span>
+              </Link>
+            ))}
+          </nav>
 
-            <nav className="wrap drawer__nav" aria-label="Mobile navigation">
-              {links.map((link, index) => (
-                <motion.div
-                  key={link.href}
-                  initial={{ opacity: 0, x: -30 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.05 + index * 0.06, duration: 0.5 }}
-                >
-                  <Link href={link.href} onClick={() => setOpen(false)}>
-                    <span>{link.num}</span>
-                    {link.label}
-                    <em aria-hidden="true">↗</em>
-                  </Link>
-                </motion.div>
+          <div className="menu__foot">
+            <div>
+              <p className="mono menu__foot-label">Direct line</p>
+              <a href={contact.phoneHref}>{contact.phone}</a>
+            </div>
+            <div>
+              <p className="mono menu__foot-label">Email</p>
+              {contact.emails.map((email) => (
+                <a key={email} href={`mailto:${email}`}>
+                  {email}
+                </a>
               ))}
-            </nav>
-
-            <div className="wrap drawer__foot">
-              <span className="sticker sticker--dark">
-                <span className="live-dot" /> CHENNAI / INDIA
-              </span>
-              <span>ELECTRICAL · SECURITY · NETWORKS</span>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <div>
+              <p className="mono menu__foot-label">Desk</p>
+              <address>
+                {contact.address.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </address>
+            </div>
+          </div>
+
+          <p className="mono menu__note">
+            Electrical · Security · Network · Fire · Automation · MEP
+          </p>
+        </div>
+      </div>
     </>
   );
 }

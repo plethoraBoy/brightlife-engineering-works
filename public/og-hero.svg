@@ -1,0 +1,34 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="glow" cx="68%" cy="42%" r="45%">
+      <stop offset="0%" stop-color="#FFC977" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#FFC977" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#FFC977" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cool" cx="28%" cy="68%" r="35%">
+      <stop offset="0%" stop-color="#9FD7FF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#9FD7FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="line" x1="0" x2="1">
+      <stop offset="0%" stop-color="#FFC977" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FFC977" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#FFC977" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#0B0C0E"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <rect width="1200" height="630" fill="url(#cool)"/>
+  <g stroke="#EDEAE4" stroke-opacity="0.08" fill="none">
+    <circle cx="816" cy="290" r="180"/>
+    <circle cx="816" cy="290" r="120"/>
+    <circle cx="816" cy="290" r="60"/>
+    <path d="M816 90 L816 490 M616 290 L1016 290"/>
+  </g>
+  <path d="M816 160 L930 390 L702 390 Z" stroke="#FFC977" stroke-opacity="0.7" stroke-width="1.5" fill="#FFC977" fill-opacity="0.04"/>
+  <path d="M470 290 L760 290" stroke="url(#line)" stroke-width="2"/>
+  <text x="88" y="210" font-family="Georgia, 'Times New Roman', serif" font-size="96" fill="#EDEAE4" letter-spacing="-2">BrightLife</text>
+  <text x="88" y="300" font-family="Georgia, 'Times New Roman', serif" font-size="96" fill="#EDEAE4" letter-spacing="-2">Engineering.</text>
+  <text x="90" y="370" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#A7A39A" letter-spacing="6">SYSTEMS, LIVE ON SITE</text>
+  <text x="90" y="560" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#A7A39A" letter-spacing="4">CHENNAI  ·  ELECTRICAL  ·  SECURITY  ·  AUTOMATION</text>
+  <rect x="88" y="395" width="56" height="2" fill="#FFC977"/>
+</svg>
