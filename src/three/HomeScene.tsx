@@ -478,20 +478,21 @@ function Scene({
 }: Omit<HomeSceneProps, "paused">) {
   const light = useRef<THREE.DirectionalLight>(null);
   const shadows = quality === "high" && tier < 2;
+  const shadowRes = tier === 0 ? 4096 : 2048;
 
   return (
     <>
       <fog attach="fog" args={[evening ? "#83877f" : "#f2efe8", 68, 175]} />
-      <ambientLight intensity={evening ? 0.22 : 0.5} color={evening ? "#8fa3b8" : "#f4efe4"} />
-      <hemisphereLight args={[evening ? "#5a6b7d" : "#e6edf0", evening ? "#4a4238" : "#c4b8a1", evening ? 0.35 : 0.75]} />
+      <ambientLight intensity={evening ? 0.22 : 0.35} color={evening ? "#8fa3b8" : "#f4efe4"} />
+      <hemisphereLight args={[evening ? "#5a6b7d" : "#e6edf0", evening ? "#4a4238" : "#c4b8a1", evening ? 0.35 : 0.55]} />
       <directionalLight
         ref={light}
         position={[18, 26, 16]}
-        intensity={evening ? 0.8 : 2.35}
+        intensity={evening ? 0.8 : 2.7}
         color={evening ? "#ffb27a" : "#fff3dd"}
         castShadow={shadows}
-        shadow-mapSize-width={shadows ? 2048 : 512}
-        shadow-mapSize-height={shadows ? 2048 : 512}
+        shadow-mapSize-width={shadows ? shadowRes : 512}
+        shadow-mapSize-height={shadows ? shadowRes : 512}
         shadow-camera-left={-24}
         shadow-camera-right={24}
         shadow-camera-top={26}
@@ -523,6 +524,7 @@ function Scene({
           mode={mode}
           tier={tier}
           onFrameTime={onFrameTime}
+          motion={!reduced}
         />
       </GlbBoundary>
       <SiteCars shadows={shadows} />
@@ -532,7 +534,7 @@ function Scene({
         scale={46}
         blur={2.4}
         far={7}
-        resolution={512}
+        resolution={tier === 0 ? 1024 : 512}
         color="#2e2a22"
       />
 

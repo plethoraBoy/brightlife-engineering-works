@@ -56,6 +56,14 @@ function Car({ position, rotationY, paint, shadows }: CarProps) {
     () => new THREE.MeshStandardMaterial({ color: "#5c0d0d", emissive: "#ff2a1a", emissiveIntensity: 1.1 }),
     [],
   );
+  const trimMat = useMemo(
+    () => new THREE.MeshStandardMaterial({ color: "#15161a", roughness: 0.55, metalness: 0.2 }),
+    [],
+  );
+  const plateMat = useMemo(
+    () => new THREE.MeshStandardMaterial({ color: "#e8e6df", roughness: 0.4 }),
+    [],
+  );
 
   const wheel = (x: number, z: number) => (
     <group key={`${x}-${z}`} position={[x, 0.34, z]}>
@@ -102,6 +110,27 @@ function Car({ position, rotationY, paint, shadows }: CarProps) {
       {wheel(1.42, -0.86)}
       {wheel(-1.42, 0.86)}
       {wheel(-1.42, -0.86)}
+      {/* Mirrors */}
+      {[0.95, -0.95].map((z) => (
+        <mesh key={`m${z}`} material={paintMat} position={[0.78, 1.1, z]} castShadow={shadows}>
+          <boxGeometry args={[0.17, 0.1, 0.2]} />
+        </mesh>
+      ))}
+      {/* Bumpers + rocker skirt */}
+      {[2.19, -2.19].map((x) => (
+        <mesh key={`b${x}`} material={trimMat} position={[x, 0.5, 0]}>
+          <boxGeometry args={[0.09, 0.28, 1.8]} />
+        </mesh>
+      ))}
+      <mesh material={trimMat} position={[0, 0.37, 0]}>
+        <boxGeometry args={[4.12, 0.14, 1.8]} />
+      </mesh>
+      {/* Plates */}
+      {[2.25, -2.25].map((x) => (
+        <mesh key={`p${x}`} material={plateMat} position={[x, 0.55, 0]}>
+          <boxGeometry args={[0.02, 0.12, 0.4]} />
+        </mesh>
+      ))}
       {[0.55, -0.55].map((z) => (
         <mesh key={`h${z}`} material={headMat} position={[2.17, 0.68, z]}>
           <boxGeometry args={[0.06, 0.13, 0.32]} />

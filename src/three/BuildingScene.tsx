@@ -69,6 +69,8 @@ interface BuildingSceneProps {
   mode?: BuildingMode;
   tier: number;
   onFrameTime?: (ms: number) => void;
+  /** Wind sway on trees; off for prefers-reduced-motion. */
+  motion?: boolean;
 }
 
 export function BuildingScene({
@@ -80,6 +82,7 @@ export function BuildingScene({
   mode = "complete",
   tier,
   onFrameTime,
+  motion = true,
 }: BuildingSceneProps) {
   const gl = useThree((s) => s.gl);
   const scene3d = useThree((s) => s.scene);
@@ -87,6 +90,7 @@ export function BuildingScene({
   const overlayRefs = useRef<(THREE.Group | null)[]>([]);
   const probe = useRef({ acc: 0, frames: 0 });
   const [treeLod, setTreeLod] = useState(0);
+  const swayDummy = useMemo(() => new THREE.Object3D(), []);
 
   const lodLevel = tier >= 5 ? 2 : tier === 4 ? 1 : 0;
   const shadowsOn = tier < 2 && quality === "high";
@@ -305,7 +309,7 @@ export function BuildingScene({
     };
   }, [prepared, treeSets]);
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     /* Frame-time probe (120-frame average) for adaptive quality. */
     const p = probe.current;
     p.acc += dt * 1000;
@@ -317,6 +321,29 @@ export function BuildingScene({
       const dist = Math.hypot(camera.position.x, camera.position.z);
       const next = dist > 62 ? 2 : dist > 40 ? 1 : 0;
       setTreeLod((cur) => (cur === next ? cur : next));
+    }
+
+    /* Wind sway: tiny per-tree rotation, only for the visible LOD. */
+    if (motion) {
+      const t = state.clock.elapsedTime;
+      treeSets.forEach((meshes) => {
+        meshes.forEach((im) => {
+          if (im.parent && !im.parent.visible) return;
+          for (let i = 0; i < TREE_PLACEMENTS.length; i++) {
+            const [x, z, s] = TREE_PLACEMENTS[i];
+            swayDummy.position.set(x, 0, z);
+            swayDummy.rotation.set(
+              Math.sin(t * 0.7 + i * 1.7) * 0.008,
+              TREE_YAWS[i % TREE_YAWS.length],
+              Math.cos(t * 0.55 + i * 1.3) * 0.008,
+            );
+            swayDummy.scale.setScalar(s / 2.2);
+            swayDummy.updateMatrix();
+            im.setMatrixAt(i, swayDummy.matrix);
+          }
+          im.instanceMatrix.needsUpdate = true;
+        });
+      });
     }
 
     const auto =

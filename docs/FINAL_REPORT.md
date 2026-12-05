@@ -29,8 +29,8 @@ Measured numbers live in `docs/PERFORMANCE.md`. Decisions D1-D12 in
 
 ## Measured result
 
-1440 x 900: tier 0 held, 13.2 ms average frame (~76 fps), ~8.7 MB total
-transfer on the dev server. 390 x 844: tier 4, 9.2 ms. Full table in
+1440 x 900: tier 0 held, 14.0 ms average frame (~71 fps), ~8.7 MB total
+transfer on the dev server. 390 x 844: tier 4, 9.7 ms. Full table in
 `docs/PERFORMANCE.md`.
 
 ## Is it photorealistic?

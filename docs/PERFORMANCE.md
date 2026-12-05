@@ -16,8 +16,8 @@ Nothing here is estimated.
 
 | Viewport | Tier held | Avg frame time | Avg FPS | First 3D frame |
 | --- | --- | --- | --- | --- |
-| 1440 x 900 | 0 (LOD0, full post) | 13.2 ms | ~76 fps | ~4.2 s |
-| 390 x 844 | 4 (LOD1) | 9.2 ms | ~109 fps | ~2.9 s |
+| 1440 x 900 | 0 (LOD0, full post) | 14.0 ms | ~71 fps | ~4.0 s |
+| 390 x 844 | 4 (LOD1) | 9.7 ms | ~103 fps | ~3.0 s |
 
 Phone numbers are a desktop GPU at a phone viewport, not real phone
 hardware. Treat them as a layout and budget check, not a device guarantee.
@@ -29,11 +29,11 @@ not v-synced, so FPS can read above 60.
 ## What tier 0 renders
 
 - LOD0 GLB (601,534 tris), all overlays, instanced trees LOD0.
-- Device pixel ratio up to 2, shadow map 2048, PCF soft shadows.
+- Device pixel ratio up to 2, shadow map 4096 (2048 at tier 1), PCF soft shadows.
 - SSAO (16 samples) + SMAA + Bloom + Vignette via EffectComposer.
-- HDRI environment (PMREM), clearcoat glass, anisotropic textures.
+- HDRI environment (PMREM), clearcoat glass, anisotropic textures, tree sway.
 
-At 1440 x 900 this held 13.2 ms average, comfortably inside a 16.7 ms
+At 1440 x 900 this held 14.0 ms average, inside a 16.7 ms
 60 fps budget. The adaptive manager still steps down automatically
 (pixel ratio, then shadows, then post, then LOD) on slower GPUs.
 
