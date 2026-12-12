@@ -52,4 +52,4 @@ matched approximately to the soft-sky HDRI (daylight renders).
   buildings (generated facade texture).
 
 ## Generated in-project (no third-party asset)
-- Street cars: procedural three.js geometry in src/three/SiteCars.tsx (rounded boxes, cylinders), authored in this project. No external model or texture.
+- Street cars: authored in `sculta/car.sculta` with Sculta (https://github.com/wrong-nebula/sculta, GPL-3.0 tool) and exported to `public/3d/car_sculta.glb`. The geometry is ours; the tool is licensed software, not an asset. The earlier procedural three.js car was replaced by this GLB.

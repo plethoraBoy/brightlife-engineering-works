@@ -69,10 +69,11 @@ configured.
 
 Routes: `/` (interactive building twin), `/electrical`, `/services`
 (specimen laboratory), `/contact`. The home building is a Blender-authored
-GLB (`public/models/brightlife-building.glb`, source in `blender/`) with
+GLB (`public/3d/building_lod0/1/2.glb`, source in `blender/`) with
 per-floor groups, photographic CC0 PBR textures, and procedural engineering
-system layers overlaid in the same grid; the earlier procedural building
-remains as an automatic fallback if the GLB fails to load. The home story
+system layers overlaid in the same grid. New geometry (street cars) is
+authored with Sculta (`sculta/`, exported to `public/3d/car_sculta.glb`).
+The home story
 writes scroll progress to `src/three/sceneState.ts`, read inside `useFrame`
 by `src/three/HomeScene.tsx`. Building view modes (complete, architectural,
 structural, per-system isolation, underground, wireframe, transparent,

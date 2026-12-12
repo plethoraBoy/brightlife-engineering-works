@@ -501,6 +501,7 @@ function Scene({
         shadow-camera-far={80}
         shadow-bias={-0.0004}
         shadow-normalBias={0.025}
+        shadow-radius={3}
       />
       <directionalLight position={[-16, 10, -12]} intensity={evening ? 0.25 : 0.55} color="#bcd0d6" />
       <pointLight position={[0, 2, 5]} intensity={evening ? 42 : 12} distance={16} color="#ffe4b8" />
@@ -527,7 +528,9 @@ function Scene({
           motion={!reduced}
         />
       </GlbBoundary>
-      <SiteCars shadows={shadows} />
+      <GlbBoundary fallback={null}>
+        <SiteCars shadows={shadows} />
+      </GlbBoundary>
       <ContactShadows
         position={[0, 0.03, 1.2]}
         opacity={evening ? 0.5 : 0.38}
@@ -588,7 +591,7 @@ export default function HomeScene(props: HomeSceneProps) {
         gl.setClearColor(0x000000, 0);
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.02;
-        gl.shadowMap.type = THREE.PCFSoftShadowMap;
+        gl.shadowMap.type = THREE.PCFShadowMap;
         const el = gl.domElement;
         el.style.touchAction = "pan-y";
         el.tabIndex = 0;

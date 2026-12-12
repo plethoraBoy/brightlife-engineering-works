@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
-import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { SystemId } from "@/lib/content";
 import {
@@ -95,14 +95,17 @@ export function BuildingScene({
   const lodLevel = tier >= 5 ? 2 : tier === 4 ? 1 : 0;
   const shadowsOn = tier < 2 && quality === "high";
 
+  const decoders = useMemo(() => {
+    const draco = new DRACOLoader().setDecoderPath("/draco/");
+    const ktx2 = new KTX2Loader().setTranscoderPath("/ktx2/").detectSupport(gl);
+    return { draco, ktx2 };
+  }, [gl]);
   const makeLoader = useMemo(() => {
     return (loader: GLTFLoader) => {
-      const draco = new DRACOLoader().setDecoderPath("/draco/");
-      const ktx2 = new KTX2Loader().setTranscoderPath("/ktx2/").detectSupport(gl);
-      loader.setDRACOLoader(draco);
-      loader.setKTX2Loader(ktx2);
+      loader.setDRACOLoader(decoders.draco);
+      loader.setKTX2Loader(decoders.ktx2);
     };
-  }, [gl]);
+  }, [decoders]);
 
   const building = useLoader(GLTFLoader, `/3d/building_lod${lodLevel}.glb`, makeLoader);
   const treeScenes = useLoader(
@@ -110,7 +113,7 @@ export function BuildingScene({
     ["/3d/tree_lod0.glb", "/3d/tree_lod1.glb", "/3d/tree_lod2.glb"],
     makeLoader,
   );
-  const hdrTex = useLoader(RGBELoader, "/hdri/kloppenheim_06_puresky.hdr");
+  const hdrTex = useLoader(HDRLoader, "/hdri/kloppenheim_06_puresky.hdr");
 
   /* HDRI environment (PMREM) for lighting + reflections. */
   useEffect(() => {
