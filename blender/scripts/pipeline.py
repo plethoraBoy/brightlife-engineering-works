@@ -32,9 +32,6 @@ from pathlib import Path
 # Ensure the scripts package is importable when Blender adds this file's dir.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from sculta_runner import export_all
-from import_assets import import_all
-from asset_validator import validate_all
 import sculta_runner
 import import_assets
 import asset_validator
@@ -48,7 +45,7 @@ import cycles_renderer
 import render_sequence
 import glb_exporter
 import web_optimizer
-from config import ASSETS_BAKED, ASSETS_HDRI, PUBLIC_3D, RENDERS_DIR
+from config import ASSETS_HDRI, PUBLIC_3D
 
 
 def run(
@@ -138,17 +135,20 @@ def run(
             status["errors"].append(f"glb: {exc}")
 
     # 9. Web optimization (optional — graceful if tools missing)
-    try:
-        for lod_path in PUBLIC_3D.glob("building_lod*.glb"):
-            try:
-                out = web_optimizer.gltf_transform(lod_path)
-                status["artifacts"].append(out)
-            except FileNotFoundError:
-                pass  # glTF Transform not installed — skip
-            except RuntimeError:
-                pass  # non-fatal
-    except Exception as exc:  # noqa: BLE001
-        status["errors"].append(f"optimize: {exc}")
+    if export_glb:
+        try:
+            for lod_path in PUBLIC_3D.glob("building_lod*.glb"):
+                if lod_path.name.endswith(".opt.glb"):
+                    continue
+                try:
+                    out = web_optimizer.gltf_transform(lod_path)
+                    status["artifacts"].append(out)
+                except FileNotFoundError:
+                    pass  # glTF Transform not installed — skip
+                except RuntimeError:
+                    pass  # non-fatal
+        except Exception as exc:  # noqa: BLE001
+            status["errors"].append(f"optimize: {exc}")
 
     status["ok"] = not status["errors"]
     return status

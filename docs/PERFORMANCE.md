@@ -42,7 +42,10 @@ At 1440 x 900 this held 14.0 ms average, inside a 16.7 ms
 | Asset | Size |
 | --- | --- |
 | building_lod0.glb | 4,465 KB |
+| building_lod1.glb | ~2,678 KB |
+| building_lod2.glb | ~1,560 KB |
 | tree_lod0/1/2.glb | 259 / 173 / 136 KB |
+| Sculta components (42 GLBs on disk) | 414 KiB total |
 | HDRI (1k) | 1,146 KB |
 | JS + CSS (dev build) | ~2,041 KB |
 | Draco/Basis wasm | ~330 KB |

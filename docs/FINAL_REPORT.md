@@ -1,67 +1,81 @@
-# Final report: real-time 3D building
+# Final report: real-time 3D building + autonomous engineering pipeline
 
-Branch: `hotel-hero` (descendant of `render-3d-web`; `main` untouched).
-Measured numbers live in `docs/PERFORMANCE.md`. Decisions D1-D12 in
+Branch: `main` (all feature branches merged and deleted).
+Measured numbers live in `docs/PERFORMANCE.md`. Decisions D1-D15 in
 `docs/DECISIONS.md`.
 
-## Status per step
+## Architecture (final technology division)
+
+| Layer | Technology | Responsibility |
+| --- | --- | --- |
+| RUST | Sculta geometry engine (0.4.6) | Procedural polyhedral geometry, booleans, bevels, watertight validation, GLB export |
+| SCULTA-PIPE | `sculta/components/<disc>/*.sculta` | 42 engineering component definitions across 6 disciplines |
+| PYTHON | `blender/scripts/` (17 modules) | Automation & orchestration: import, validate, materials, UV, bake, render, export |
+| BLENDER | 4.5 / 5.1 headless (Cycles, OPTIX GPU) | Architecture, materials, AO/lightmap baking, photoreal rendering, GLB export |
+| TYPESCRIPT | Next.js 16, React 19, three 0.187, R3F 9.8 | Website application, scene loading, camera, interaction, quality tiers |
+| THREE.JS / R3F | `src/three/` | Interactive real-time 3D experience, adaptive tiers, LOD, post-processing |
+
+## Status per mission step
 
 | Step | Status | Notes |
 | --- | --- | --- |
-| 0 Stack + machine inspection | DONE | Next.js 16.5, R3F/three/gsap already installed; RTX 3070 Ti 8 GB; Blender 4.5 portable. |
-| 1 High-polygon source | PARTIAL | Measured 1,488,196 tris vs the 2-4 M budget. Detail pass applied (bevel segments, canopy subdiv, leaf cards, reveal liners, balusters). Building-only is ~748k, inside the LOD0 band. |
-| 2 Baking | DONE (normal bake skipped) | GPU bakes: AO 380 s, lightmap 796 s, 36 diffuse bakes 140 s, 0 failures. Normal bake had no high/low pair after merge; shading is multiplied into diffuse because glTF has no lightmap slot. |
-| 3 LOD GLBs | DONE | LOD0 601,534 tris / 5.01 MB, LOD1 150,037 / 2.68 MB, LOD2 39,990 / 1.56 MB (Draco + KTX2). Trees 42,121 / 15,008 / 5,192 tris. WebP fallback 4.27 MB. |
-| 4 BuildingScene | DONE | Tiered GLB loading, HDRI PMREM environment, PBR material conversion, instanced tree LODs, frame probe, disposal. |
-| 5 Adaptive quality | DONE | Steps down pixel ratio, shadows, post, LOD on >20 ms; steps back up after 5 s below 12 ms; loading warm-up guard. |
-| 6 Hero integration | DONE | Building fills the hero's right side clear of the text; phone starts at LOD2. |
-| 7 Tests + performance | DONE | Lint and production build pass, zero console errors, screenshots captured, numbers in `docs/PERFORMANCE.md`. |
+| 0 Stack + machine audit | DONE | Next.js 16.5, R3F/three/gsap installed; RTX 3070 Ti 8 GB; Blender 4.5 + 5.1; Sculta 0.4.6 (npx) |
+| 1 High-polygon source | PARTIAL | 1,488,196 tris vs 2-4 M budget. Detail pass applied. Building-only ~748k tris. |
+| 2 Baking | DONE (normal bake skipped) | GPU bakes: AO 380 s, lightmap 796 s, diffuse 140 s, 0 failures. Normal bake BLOCKED (no high/low pair). |
+| 3 LOD GLBs | DONE | LOD0 601,534 tris / 5.01 MB; LOD1 150,037 / 2.7 MB; LOD2 39,990 / 1.6 MB (Draco+KTX2). |
+| 4 BuildingScene | DONE | Tiered GLB loading, HDRI PMREM, PBR conversion, instanced trees, frame probe, disposal. |
+| 5 Adaptive quality | DONE | Pixel ratio/shadows/post/LOD step-down; 6s warm-up guard; 20ms down / 12ms up. |
+| 6 Hero integration | DONE | Building fills hero right-of-text; phone starts at LOD2. |
+| 7 Tests + performance | DONE | Lint + build pass; zero console errors; measured FPS in PERFORMANCE.md. |
 | 8 Final report | DONE | This file. |
+| 9 Sculta component library | DONE | 42 components / 6 disciplines, exported as structurally valid GLBs, integrated into Three.js scene. |
+| 10 Python Blender pipeline | DONE | 17 modules, run_pipeline.py orchestrator; import/validate/materials/UV/scene subset verified in Blender 5.3 headless. |
+| 11 CI / quality pipeline | DONE | .github/workflows/quality.yml (lint, build, Playwright QA, glTF validation). |
+| 12 Agent skills | DONE | 8 SKILL.md files covering the full stack. |
 
 ## Key files
 
-- `src/three/BuildingScene.tsx` - GLB scene, materials, trees, probe.
-- `src/three/HomeScene.tsx` - canvas, lighting, post stack, camera rig.
-- `src/three/SiteCars.tsx` - procedural street cars.
-- `src/components/home/HomeExperience.tsx` - adaptive tier manager, poster.
-- `blender/build_building.py`, `make_lods.py`, `bake_maps.py` - offline pipeline.
-- `public/3d/*.glb`, `public/hdri/*.hdr`, `public/draco/`, `public/ktx2/`.
+- `blender/run_pipeline.py` - top-level pipeline orchestrator
+- `blender/scripts/*.py` - 17 reusable pipeline modules
+- `sculta/components/*/*.sculta` - 42 Sculta-Pipe component definitions
+- `public/3d/sculta/*/*.glb` - 42 exported GLBs validated structurally by `npm run validate:glb`
+- `src/three/scultaComponents.ts` - component registry (dimensions + GLB paths)
+- `src/three/ScultaMesh.tsx` - Sculta GLB loader (mm->m scaling, shadows, active emissive)
+- `src/three/BuildingModel.tsx` - Sculta components integrated into all 6 system overlays
+- `src/three/BuildingScene.tsx`, `HomeScene.tsx`, `HomeExperience.tsx` - R3F scene
+- `docs/DECISIONS.md` - D1-D15 decisions
+- `docs/PERFORMANCE.md` - measured performance
+- `.github/workflows/quality.yml` - CI pipeline
 
 ## Measured result
 
-1440 x 900: tier 0 held, 14.0 ms average frame (~71 fps), ~8.7 MB total
-transfer on the dev server. 390 x 844: tier 4, 9.7 ms. Full table in
-`docs/PERFORMANCE.md`.
+1440 x 900: tier 0 held, 14.0 ms average frame (~71 fps), ~8.7 MB total transfer.
+390 x 844: tier 4, 9.7 ms. Full table in `docs/PERFORMANCE.md`.
 
 ## Is it photorealistic?
 
-No, and it should not be claimed as such. This is a real-time PBR
-visualization: baked AO/lighting, HDRI reflections, soft shadows, SSAO,
-SMAA, bloom, clearcoat glass and procedural cars. It looks markedly more
-real than the previous procedural model, but a browser cannot match
-offline path-traced CGI. The main visible tells are card-based foliage up
-close, procedurally simple cars, and the flat surrounding ground plane.
+No, and it should not be claimed as such. This is a real-time PBR visualization:
+baked AO/lighting, HDRI reflections, soft shadows, N8AO, SMAA, bloom, clearcoat
+glass, Sculta-engineered components. A browser cannot match offline path-traced
+CGI. The model stays illustrative — not manufacturer-exact, not a real customer
+project.
 
 ## Ranked weaknesses
 
-1. ~4 s to the first 3D frame; the 4.5 MB LOD0 GLB arrives before the full
-   scene appears.
-2. Real phone performance unverified - no hardware available; the phone
-   figures are a desktop GPU at a phone viewport.
-3. Source detail is below the 2-4 M triangle budget (Step 1 PARTIAL) and
-   there are no baked normal maps.
-4. Trees are leaf cards; they read well at hero distance, flat up close.
-5. Cars are primitives with good paint - credible at distance, not
-   close-up.
-6. The site context is a ground plane plus HDRI; no surrounding city.
-7. GPU memory with KTX2 textures was not profiled.
-8. The WebP fallback path exists but was not exercised in a failing
-   browser.
+1. ~4 s to first 3D frame (4.5 MB LOD0 GLB).
+2. Real phone performance unverified (desktop GPU at phone viewport).
+3. Source detail below 2-4 M triangle budget (Step 1 PARTIAL); no baked normal maps.
+4. Trees are leaf cards (flat up close).
+5. Sculta components credible at distance, not close-up (primitive-based geometry).
+6. Site context is ground plane + HDRI; no surrounding city.
+7. GPU memory with KTX2 not profiled.
+8. Local GLB validation is structural; full Khronos semantic validation still belongs in CI.
 
 ## What was not done
 
-- No manufacturer-exact or real-project claims; the model stays
-  illustrative.
+- No manufacturer-exact or real-project claims.
 - No web images used as building renders.
-- The hotel model experiment was removed at the user's request; the
-  commit remains in history (`294883e`).
+- Blender NOT replaced by Sculta (Blender remains the bake/render environment).
+- Sculta NOT rewritten in Python; Blender automation NOT migrated to Rust.
+- Website NOT migrated to another framework.
+- Existing routes, contact details, SEO preserved.

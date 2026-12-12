@@ -16,6 +16,13 @@ from config import DISCIPLINES, PUBLIC_SCULTA
 
 MAX_DIM_M = 50.0  # sanity ceiling for any single component extent
 
+# Sculta exports one mesh whose node name does not always equal the file stem.
+OBJECT_NAME_ALIASES = {
+    "conduit_fitting": "conduit_elbow",
+    "duct_fitting": "duct_elbow",
+    "pipe_valve": "valve",
+}
+
 __all__ = ["ValidationResult", "validate_component", "validate_all"]
 
 
@@ -61,7 +68,8 @@ def validate_component(discipline: str, stem: str) -> ValidationResult:
             f"{discipline}/{stem}", False, {"collection": False},
             [f"collection '{discipline}' missing"],
         )
-    objs = [o for o in coll.objects if stem.lower() in o.name.lower()]
+    expected = OBJECT_NAME_ALIASES.get(stem, stem)
+    objs = [o for o in coll.objects if expected.lower() in o.name.lower()]
     if not objs:
         return ValidationResult(
             f"{discipline}/{stem}", False, {"objects": False},

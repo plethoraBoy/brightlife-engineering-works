@@ -13,6 +13,7 @@ environment; Sculta never replaces Blender.
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -21,7 +22,10 @@ from config import PROJECT_ROOT, PUBLIC_SCULTA, SCULTA_CMD, DISCIPLINES
 
 def sculta_cmd() -> list[str]:
     """Return the Sculta CLI invocation as a list."""
-    return SCULTA_CMD.split()
+    parts = SCULTA_CMD.split()
+    if parts and parts[0] == "npx":
+        parts[0] = shutil.which("npx") or parts[0]
+    return parts
 
 
 def export_component(script: Path, out: Path, strict: bool = True) -> dict:

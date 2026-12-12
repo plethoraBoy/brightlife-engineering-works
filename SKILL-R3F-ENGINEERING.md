@@ -10,7 +10,7 @@ in Next.js 16 + React 19 + three 0.187 + @react-three/fiber 9.8.
 - `src/three/BuildingScene.tsx` — tiered GLB loading (LOD0/1/2), HDRI PMREM env,
   PBR material conversion, instanced tree LODs, frame-time probe, disposal.
 - `src/three/ScultaMesh.tsx` + `scultaComponents.ts` — Sculta engineering
-  component registry (27 components) + GLB loader with mm->m scaling.
+  component registry (42 components) + GLB loader with mm->m scaling.
 - `src/three/BuildingModel.tsx` — procedural floor overlays, system traces,
   hotspots, interior, site context (trees, cars, road, wall).
 - `src/three/SiteCars.tsx` — Sculta-authored street cars.

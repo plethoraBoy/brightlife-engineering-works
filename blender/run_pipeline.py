@@ -12,11 +12,14 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
 
 
 def run_sculta_export() -> int:
@@ -28,6 +31,29 @@ def run_sculta_export() -> int:
     return result.returncode
 
 
+def resolve_blender_bin() -> Path:
+    """Resolve Blender without assuming one machine layout."""
+    configured = os.environ.get("BRIGHTLIFE_BLENDER")
+    candidates: list[Path] = []
+    if configured:
+        candidates.append(Path(configured).expanduser())
+    on_path = shutil.which("blender")
+    if on_path:
+        candidates.append(Path(on_path))
+    if sys.platform.startswith("win"):
+        program_files = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+        candidates.extend(sorted((program_files / "Blender Foundation").glob("Blender */blender.exe"), reverse=True))
+        temp_root = Path(os.environ.get("TEMP", ""))
+        candidates.extend(sorted((temp_root / "opencode").glob("blender-*/*/blender.exe"), reverse=True))
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError(
+        "Blender executable not found. Set BRIGHTLIFE_BLENDER to blender.exe "
+        "or add Blender to PATH."
+    )
+
+
 def run_blender_pipeline(
     sculta_export: bool = True,
     bake_maps: bool = True,
@@ -35,11 +61,7 @@ def run_blender_pipeline(
     export_glb: bool = True,
 ) -> int:
     """Run the Blender Python pipeline headlessly."""
-    blender_bin = (
-        Path(r"C:\Users\Admin\AppData\Local\Temp\opencode\blender-latest\blender-5.1.0-windows-x64\blender.exe")
-        if Path(r"C:\Users\Admin\AppData\Local\Temp\opencode\blender-latest\blender-5.1.0-windows-x64\blender.exe").exists()
-        else "blender"
-    )
+    blender_bin = resolve_blender_bin()
     pipeline_script = PROJECT_ROOT / "blender" / "scripts" / "pipeline.py"
     args = [
         str(blender_bin),
@@ -61,6 +83,7 @@ def run_blender_pipeline(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Brightlife 3D asset pipeline")
     parser.add_argument("--no-sculta", action="store_true", help="skip Sculta export")
+    parser.add_argument("--no-bake", action="store_true", help="skip texture baking")
     parser.add_argument("--no-render", action="store_true", help="skip Cycles stills")
     parser.add_argument("--no-glb", action="store_true", help="skip GLB export")
     args = parser.parse_args()
@@ -72,7 +95,7 @@ def main() -> None:
             print("[pipeline] Sculta export failed; continuing with Blender step")
     rc = run_blender_pipeline(
         sculta_export=not args.no_sculta,
-        bake_maps=True,
+        bake_maps=not args.no_bake,
         render_stills=not args.no_render,
         export_glb=not args.no_glb,
     )

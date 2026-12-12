@@ -134,6 +134,8 @@ MATERIAL_MAP: list[tuple[str, str]] = [
     ("pipe_valve_body", "pipe_valve_body"),
     ("pipe_valve_handle", "pipe_valve_handle"),
     ("pipe_valve_flange", "pipe_valve_flange"),
+    ("valve", "pipe_valve_body"),
+    ("conduit_elbow", "conduit_pipe"),
     ("pump_housing", "pump_housing"),
     ("pump_motor", "pump_motor"),
     ("pump_flange", "pump_flange"),

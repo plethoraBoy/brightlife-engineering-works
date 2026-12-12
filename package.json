@@ -6,7 +6,9 @@
     "dev": "next dev -p 5173",
     "build": "next build",
     "start": "next start -p 5173",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "validate:glb": "node scripts/validate-glb.mjs",
+    "qa:web": "node scripts/qa-web.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -30,6 +32,7 @@
     "@types/three": "^0.187.0",
     "eslint": "^9.21.0",
     "eslint-config-next": "^16.4.6",
+    "playwright": "1.66.0",
     "typescript": "~5.7.2"
   }
 }

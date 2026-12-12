@@ -10,7 +10,7 @@ Blender import and Three.js runtime use.
 - Sculta does NOT replace Blender (no baking, no photoreal rendering).
 - Do not rewrite Blender automation in Rust; do not rewrite Sculta in Python.
 
-## Component library (27 components, 6 disciplines)
+## Component library (42 components, 6 disciplines)
 
 `sculta/components/<discipline>/<name>.sculta` — each is a strict
 Sculta-Pipe script with `units("mm")`, meaningful dimensions, bevels, named

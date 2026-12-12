@@ -67,6 +67,11 @@ export const metadata: Metadata = {
     template: "%s / BrightLife Engineering Works",
   },
   description,
+  icons: {
+    icon: "/logo.png",
+    shortcut: "/logo.png",
+    apple: "/logo.png",
+  },
   keywords: [
     "BrightLife Engineering Works",
     "electrical works Chennai",
