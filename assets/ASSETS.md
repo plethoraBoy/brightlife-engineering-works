@@ -50,3 +50,6 @@ matched approximately to the soft-sky HDRI (daylight renders).
   unchanged). Street context retained: road, kerb/footpath, compound wall,
   gate, parking pad + bay lines, streetlights, bollards, neighbouring
   buildings (generated facade texture).
+
+## Generated in-project (no third-party asset)
+- Street cars: authored in `sculta/car.sculta` with Sculta (https://github.com/wrong-nebula/sculta, GPL-3.0 tool) and exported to `public/3d/car_sculta.glb`. The geometry is ours; the tool is licensed software, not an asset. The earlier procedural three.js car was replaced by this GLB.

@@ -33,3 +33,7 @@ renders/final/*.blend
 *.blend1
 
 blender/__pycache__/
+
+blender/source.blend
+
+assets/baked/diffuse_*.png
