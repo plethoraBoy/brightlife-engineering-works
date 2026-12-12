@@ -10,7 +10,7 @@ import { SCULTA_COMPONENTS, useScultaComponent } from "./scultaComponents";
  */
 
 interface ScultaMeshProps {
-  key: string;
+  component: string;
   position: [number, number, number];
   rotation?: [number, number, number];
   scale?: [number, number, number];
@@ -21,7 +21,7 @@ interface ScultaMeshProps {
 }
 
 export function ScultaMesh({
-  key,
+  component,
   position,
   rotation = [0, 0, 0],
   scale = [1, 1, 1],
@@ -30,9 +30,9 @@ export function ScultaMesh({
   emissiveColor,
   emissiveIntensity = 1.0,
 }: ScultaMeshProps) {
-  const comp = SCULTA_COMPONENTS[key];
+  const comp = SCULTA_COMPONENTS[component];
 
-  const { model } = useScultaComponent(key, shadows);
+  const { model } = useScultaComponent(component, shadows);
 
   return (
     <group position={position} rotation={rotation} scale={scale}>

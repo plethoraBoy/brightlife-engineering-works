@@ -909,7 +909,7 @@ export function ElectricalFloor({ index, active, quality }: { index: number; act
 
       {/* floor distribution board — Sculta-engineered */}
       <ScultaMesh
-        key="distribution_board"
+        component="distribution_board"
         position={[-3.05, 1.5, -1.3]}
         rotation={[0, Math.PI / 2, 0]}
         shadows={quality === "high"}
@@ -931,7 +931,7 @@ export function ElectricalFloor({ index, active, quality }: { index: number; act
         <group position={[-6.4, 0, -4.1]}>
           {/* main switchgear — Sculta-engineered */}
           <ScultaMesh
-            key="switchgear"
+            component="switchgear"
             position={[-0.9, 1.05, 0]}
             rotation={[0, Math.PI / 2, 0]}
             shadows={quality === "high"}
@@ -1019,7 +1019,7 @@ export function SecurityFloor({
       {(index === 0 || index === 2 || index === 4) && (
         <>
           <ScultaMesh
-            key="dome_camera"
+            component="dome_camera"
             position={[7.72, 2.55, 5.1]}
             rotation={[0.18, 0.7, 0]}
             shadows={quality === "high"}
@@ -1027,7 +1027,7 @@ export function SecurityFloor({
             emissiveColor={systemColor.security}
           />
           <ScultaMesh
-            key="dome_camera"
+            component="dome_camera"
             position={[-7.72, 2.55, 5.1]}
             rotation={[0.18, -0.7, 0]}
             shadows={quality === "high"}
@@ -1039,7 +1039,7 @@ export function SecurityFloor({
       {(index === 1 || index === 3 || index === 5) && (
         <>
           <ScultaMesh
-            key="bullet_camera"
+            component="bullet_camera"
             position={[7.72, 2.55, -5.1]}
             rotation={[0.18, 2.4, 0]}
             shadows={quality === "high"}
@@ -1047,7 +1047,7 @@ export function SecurityFloor({
             emissiveColor={systemColor.security}
           />
           <ScultaMesh
-            key="bullet_camera"
+            component="bullet_camera"
             position={[-7.72, 2.55, -5.1]}
             rotation={[0.18, -2.4, 0]}
             shadows={quality === "high"}
@@ -1070,7 +1070,7 @@ export function SecurityFloor({
 
       {/* access reader at the core — Sculta-engineered */}
       <ScultaMesh
-        key="access_reader"
+        component="access_reader"
         position={[-3.0, 1.35, -0.62]}
         rotation={[0, Math.PI / 2, 0]}
         shadows={quality === "high"}
@@ -1197,7 +1197,7 @@ export function NetworkFloor({ index, active, quality }: { index: number; active
         <group position={[6.0, 0, -3.5]}>
           {/* server cabinet — Sculta-engineered */}
           <ScultaMesh
-            key="server_cabinet"
+            component="server_cabinet"
             position={[-0.55, 0, 0]}
             rotation={[0, Math.PI / 2, 0]}
             shadows={quality === "high"}
@@ -1205,7 +1205,7 @@ export function NetworkFloor({ index, active, quality }: { index: number; active
             emissiveColor={systemColor.network}
           />
           <ScultaMesh
-            key="network_rack"
+            component="network_rack"
             position={[0.55, 0, 0]}
             rotation={[0, Math.PI / 2, 0]}
             shadows={quality === "high"}
@@ -1244,7 +1244,7 @@ export function FireFloor({ index, active, quality }: { index: number; active: S
       {heads.map((x) => (
         <group key={x} position={[x, 2.78, 1.9]}>
           <ScultaMesh
-            key={`sprinkler_${x}`}
+            component={`sprinkler_${x}`}
             position={[0, -0.22, 0]}
             shadows={quality === "high"}
             active={on}
@@ -1272,7 +1272,7 @@ export function FireFloor({ index, active, quality }: { index: number; active: S
 
       {/* emergency luminaire — Sculta-engineered */}
       <ScultaMesh
-        key="emergency_luminaire"
+        component="emergency_luminaire"
         position={[-3.0, 2.35, -2.0]}
         rotation={[0, Math.PI / 2, 0]}
         shadows={quality === "high"}
@@ -1288,7 +1288,7 @@ export function FireFloor({ index, active, quality }: { index: number; active: S
         <>
           {/* fire alarm control panel — Sculta-engineered */}
           <ScultaMesh
-            key="fire_panel"
+            component="fire_panel"
             position={[3.4, 1.1, 4.95]}
             rotation={[0, Math.PI, 0]}
             shadows={quality === "high"}
@@ -1318,7 +1318,7 @@ export function FireFloor({ index, active, quality }: { index: number; active: S
 
           {/* alarm sounder — Sculta-engineered */}
           <ScultaMesh
-            key="alarm_sounder"
+            component="alarm_sounder"
             position={[-2.4, 1.25, -0.7]}
             rotation={[0, Math.PI / 2, 0]}
             shadows={quality === "high"}
@@ -1341,7 +1341,7 @@ export function AutomationFloor({ index, active, quality }: { index: number; act
     <group>
       {/* touch panel — Sculta-engineered */}
       <ScultaMesh
-        key="smart_switch"
+        component="smart_switch"
         position={[-2.9, 1.55, 0.45]}
         rotation={[0, Math.PI / 2, 0]}
         shadows={quality === "high"}
@@ -1366,7 +1366,7 @@ export function AutomationFloor({ index, active, quality }: { index: number; act
 
       {/* presence sensor — Sculta-engineered */}
       <ScultaMesh
-        key="sensor_housing"
+        component="sensor_housing"
         position={[1.4, 2.97, 1.4]}
         shadows={quality === "high"}
         active={on}
@@ -1414,7 +1414,7 @@ export function MepFloor({ active, quality }: { active: SystemId | null; quality
     <group>
       {/* supply duct riser — Sculta-engineered */}
       <ScultaMesh
-        key="hvac_duct"
+        component="hvac_duct"
         position={[6.8, 1.6, -3.9]}
         rotation={[0, 0, 0]}
         shadows={quality === "high"}
@@ -1428,7 +1428,7 @@ export function MepFloor({ active, quality }: { active: SystemId | null; quality
 
       {/* branch duct — Sculta-engineered */}
       <ScultaMesh
-        key="duct_fitting"
+        component="duct_fitting"
         position={[4.0, 2.52, -2.4]}
         rotation={[0, 0, 0]}
         shadows={quality === "high"}
@@ -1440,13 +1440,13 @@ export function MepFloor({ active, quality }: { active: SystemId | null; quality
 
       {/* chilled water risers — Sculta-engineered */}
       <ScultaMesh
-        key="water_pipe"
+        component="water_pipe"
         position={[5.9, 1.6, -4.35]}
         rotation={[Math.PI / 2, 0, 0]}
         shadows={quality === "high"}
       />
       <ScultaMesh
-        key="water_pipe"
+        component="water_pipe"
         position={[6.15, 1.6, -4.35]}
         rotation={[Math.PI / 2, 0, 0]}
         shadows={quality === "high"}
@@ -1454,7 +1454,7 @@ export function MepFloor({ active, quality }: { active: SystemId | null; quality
 
       {/* plumbing stack — Sculta-engineered */}
       <ScultaMesh
-        key="water_pipe"
+        component="water_pipe"
         position={[7.45, 1.6, 2.4]}
         rotation={[Math.PI / 2, 0, 0]}
         shadows={quality === "high"}
@@ -1462,7 +1462,7 @@ export function MepFloor({ active, quality }: { active: SystemId | null; quality
 
       {/* fan coil unit — Sculta-engineered */}
       <ScultaMesh
-        key="ventilation_component"
+        component="ventilation_component"
         position={[-0.8, 2.62, -0.9]}
         shadows={quality === "high"}
       />
@@ -1518,7 +1518,7 @@ function Roof({ exploded, focusedFloor, quality }: { exploded: boolean; focusedF
 
       {/* AHU — Sculta-engineered */}
       <ScultaMesh
-        key="hvac_duct"
+        component="hvac_duct"
         position={[-1.0, 1.05, 0.3]}
         rotation={[0, 0, 0]}
         scale={[1.3, 1.0, 1.0]}
@@ -1541,7 +1541,7 @@ function Roof({ exploded, focusedFloor, quality }: { exploded: boolean; focusedF
 
       {/* chiller — Sculta-engineered */}
       <ScultaMesh
-        key="pump"
+        component="pump"
         position={[3.6, 0.65, -1.6]}
         rotation={[0, 0, 0]}
         scale={[0.8, 0.8, 0.8]}
@@ -2122,7 +2122,7 @@ function Basement({
       </group>
       {/* pump set — Sculta-engineered */}
       <ScultaMesh
-        key="pump"
+        component="pump"
         position={[-4.2, -0.95, -2]}
         rotation={[0, 0, 0]}
         scale={[0.5, 0.5, 0.5]}
@@ -2228,3 +2228,4 @@ export function Building({
     </group>
   );
 }
+
