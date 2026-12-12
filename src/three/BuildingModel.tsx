@@ -1244,7 +1244,7 @@ export function FireFloor({ index, active, quality }: { index: number; active: S
       {heads.map((x) => (
         <group key={x} position={[x, 2.78, 1.9]}>
           <ScultaMesh
-            component={`sprinkler_${x}`}
+            component="sprinkler_head"
             position={[0, -0.22, 0]}
             shadows={quality === "high"}
             active={on}
