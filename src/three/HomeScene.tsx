@@ -3,7 +3,7 @@
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows } from "@react-three/drei";
-import { Bloom, EffectComposer, SMAA, SSAO, Vignette } from "@react-three/postprocessing";
+import { Bloom, EffectComposer, N8AO, SMAA } from "@react-three/postprocessing";
 import * as THREE from "three";
 import type { SystemId } from "@/lib/content";
 import { systemById } from "@/lib/content";
@@ -482,13 +482,13 @@ function Scene({
 
   return (
     <>
-      <fog attach="fog" args={[evening ? "#83877f" : "#f2efe8", 68, 175]} />
-      <ambientLight intensity={evening ? 0.22 : 0.35} color={evening ? "#8fa3b8" : "#f4efe4"} />
-      <hemisphereLight args={[evening ? "#5a6b7d" : "#e6edf0", evening ? "#4a4238" : "#c4b8a1", evening ? 0.35 : 0.55]} />
+      <fog attach="fog" args={[evening ? "#4c5a63" : "#b9c7cd", 220, 620]} />
+      <ambientLight intensity={evening ? 0.18 : 0.25} color={evening ? "#8fa3b8" : "#f4efe4"} />
+      <hemisphereLight args={[evening ? "#5a6b7d" : "#e6edf0", evening ? "#4a4238" : "#c4b8a1", evening ? 0.3 : 0.4]} />
       <directionalLight
         ref={light}
         position={[18, 26, 16]}
-        intensity={evening ? 0.8 : 2.7}
+        intensity={evening ? 0.8 : 2.2}
         color={evening ? "#ffb27a" : "#fff3dd"}
         castShadow={shadows}
         shadow-mapSize-width={shadows ? shadowRes : 512}
@@ -533,20 +533,19 @@ function Scene({
       </GlbBoundary>
       <ContactShadows
         position={[0, 0.03, 1.2]}
-        opacity={evening ? 0.5 : 0.38}
+        opacity={evening ? 0.4 : 0.25}
         scale={46}
-        blur={2.4}
+        blur={3.2}
         far={7}
         resolution={tier === 0 ? 1024 : 512}
         color="#2e2a22"
       />
 
       {tier < 3 && quality === "high" && (
-        <EffectComposer multisampling={0} enableNormalPass>
-          <SSAO intensity={0.9} radius={0.32} bias={0.02} samples={16} />
-          <Bloom intensity={0.22} luminanceThreshold={0.92} luminanceSmoothing={0.3} mipmapBlur />
+        <EffectComposer multisampling={0}>
+          <N8AO aoRadius={1.1} aoSamples={12} denoiseSamples={4} denoiseRadius={10} intensity={0.85} distanceFalloff={1.2} />
+          <Bloom intensity={0.14} luminanceThreshold={0.95} luminanceSmoothing={0.25} mipmapBlur />
           <SMAA />
-          <Vignette eskil={false} offset={0.22} darkness={0.42} />
         </EffectComposer>
       )}
 
