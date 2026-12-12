@@ -44,3 +44,7 @@ assets/baked/diffuse_*.png
 .yarn/
 .yarnrc.yml
 package-lock.json
+
+# Python bytecode
+__pycache__/
+*.pyc

@@ -1,0 +1,140 @@
+name: quality
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  lint-and-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Production build
+        run: npm run build
+
+  playwright-qa:
+    needs: lint-and-build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Start dev server
+        run: npm run dev &
+        env:
+          PORT: 5173
+
+      - name: Wait for dev server
+        run: |
+          Start-Sleep -Seconds 10
+          $max = 60
+          $i = 0
+          while (-not (Test-Connection -ComputerName localhost -Port 5173 -Count 1 -Quiet) -and $i -lt $max) {
+            Start-Sleep -Seconds 2
+            $i++
+          }
+          if (-not (Test-Connection -ComputerName localhost -Port 5173 -Count 1 -Quiet)) {
+            exit 1
+          }
+
+      - name: Run Playwright QA (home hero)
+        run: |
+          node -e "
+            const { chromium } = require('playwright');
+            (async () => {
+              const browser = await chromium.launch();
+              const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+              const errors = [];
+              page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+              page.on('pageerror', e => errors.push(String(e)));
+              await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
+              await page.waitForTimeout(10000);
+              const data = await page.evaluate(() => ({
+                frameMs: document.body.dataset.frameMs,
+                tier: document.body.dataset.tier,
+                firstFrameMs: document.body.dataset.firstFrameMs,
+                errors
+              }));
+              console.log(JSON.stringify(data, null, 2));
+              await browser.close();
+              process.exit(errors.length ? 1 : 0);
+            })();
+          "
+
+      - name: Screenshot desktop
+        run: |
+          node -e "
+            const { chromium } = require('playwright');
+            (async () => {
+              const browser = await chromium.launch();
+              const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+              await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
+              await page.waitForTimeout(10000);
+              await page.locator('.stage__canvas').screenshot({ path: 'docs/screenshots/ci-hero-1440.png', fullPage: false });
+              await browser.close();
+            })();
+          "
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-screenshots
+          path: docs/screenshots/ci-*.png
+
+  gltf-validation:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install glTF Validator
+        run: npm install --no-save @gltf-transform/cli @gltf-transform/validator
+
+      - name: Validate production GLBs
+        run: |
+          $errors = 0
+          Get-ChildItem public/3d -Recurse -Filter *.glb | ForEach-Object {
+            Write-Host "Validating $($_.Name)..."
+            $result = npx @gltf-transform/cli inspect $_.FullName 2>&1
+            if ($LASTEXITCODE -ne 0) { $errors++; Write-Host "FAIL: $($_.Name)" }
+          }
+          if ($errors -gt 0) { exit 1 }
+          Write-Host "All GLBs valid"
