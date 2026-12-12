@@ -1,0 +1,21 @@
+# Electrical — Distribution board
+# 400 x 500 x 150 mm wall-mounted distribution enclosure with door,
+# busbar and individual MCB ways. Watertight manifold.
+units("mm")
+db_case = box(400, 500, 150)
+  | bevel(all, 6, 3)
+  | mat("db_case", color=(0.78, 0.76, 0.72), metallic=0.1, roughness=0.55)
+db_door = box(380, 480, 18)
+  | bevel(all, 3, 2)
+  | mat("db_door", color=(0.72, 0.70, 0.66), metallic=0.15, roughness=0.45)
+db_busbar = box(360, 12, 10)
+  | mat("db_busbar", color=(0.85, 0.80, 0.65), metallic=0.9, roughness=0.25)
+db_mcb = box(18, 85, 62)
+  | bevel(all, 1, 2)
+  | mat("db_mcb", color=(0.30, 0.33, 0.31), metallic=0.4, roughness=0.5)
+db_label = box(340, 10, 6)
+  | mat("db_label", color=(0.92, 0.90, 0.85), metallic=0.0, roughness=0.7)
+distribution_board = db_case
+  | add(db_door, at=(0, 0, -76))
+  | add(db_busbar, at=(0, -205, -74))
+  | add(db_label, at=(0, 225, -75))

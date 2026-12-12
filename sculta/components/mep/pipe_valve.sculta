@@ -1,0 +1,13 @@
+# MEP — Valve (ball valve)
+# 65 mm ball valve with handle and flanged ends.
+units("mm")
+bv_body = cyl(24, 40, 30, axis=y)
+  | mat("bv_body", color=(0.85, 0.80, 0.68), metallic=0.85, roughness=0.25)
+bv_handle = box(80, 8, 12)
+  | mat("bv_handle", color=(0.55, 0.52, 0.48), metallic=0.85, roughness=0.25)
+bv_flange = box(40, 40, 10)
+  | mat("bv_flange", color=(0.85, 0.80, 0.68), metallic=0.85, roughness=0.25)
+valve = bv_body
+  | add(bv_handle, at=(0, 26, 0))
+  | add(bv_flange, at=(0, 0, -20))
+  | add(bv_flange, at=(0, 0, 20))

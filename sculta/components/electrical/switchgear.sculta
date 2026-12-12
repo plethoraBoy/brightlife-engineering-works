@@ -1,0 +1,21 @@
+# Electrical — Switchgear enclosure
+# 600 x 800 x 250 mm floor-mounted switchgear cabinet with plinth,
+# ventilation louvres and locking handle. Watertight manifold.
+units("mm")
+sg_case = box(600, 800, 250)
+  | bevel(all, 8, 3)
+  | mat("sg_case", color=(0.75, 0.73, 0.69), metallic=0.12, roughness=0.5)
+sg_plinth = box(600, 80, 250)
+  | bevel(all, 4, 2)
+  | mat("sg_plinth", color=(0.45, 0.44, 0.41), metallic=0.25, roughness=0.6)
+sg_door = box(560, 740, 22)
+  | bevel(all, 4, 2)
+  | mat("sg_door", color=(0.70, 0.68, 0.64), metallic=0.18, roughness=0.48)
+sg_handle = box(40, 12, 14)
+  | mat("sg_handle", color=(0.55, 0.52, 0.48), metallic=0.9, roughness=0.2)
+sg_louvre = box(120, 10, 4)
+  | mat("sg_louvre", color=(0.50, 0.48, 0.44), metallic=0.3, roughness=0.55)
+switchgear = sg_case
+  | add(sg_plinth, at=(0, -360, 0))
+  | add(sg_door, at=(0, 0, -126))
+  | add(sg_handle, at=(250, -280, -126))

@@ -1,0 +1,17 @@
+# Automation — Controller (PLC/automation processor)
+# 100 x 90 x 60 mm DIN-rail controller with terminal blocks and status LEDs.
+units("mm")
+ac_case = box(100, 90, 60)
+  | bevel(all, 2, 2)
+  | mat("ac_case", color=(0.28, 0.30, 0.28), metallic=0.35, roughness=0.55)
+ac_display = box(60, 40, 6)
+  | mat("ac_display", color=(0.05, 0.10, 0.08), metallic=0.1, roughness=0.85)
+ac_led = cyl(4, 4, 4, axis=z)
+  | mat("ac_led", color=(0.12, 0.42, 0.18), emissive=(0.12, 0.42, 0.18), emissive_strength=2.5, roughness=0.1)
+ac_terminal = box(6, 4, 20)
+  | mat("ac_terminal", color=(0.85, 0.80, 0.68), metallic=0.95, roughness=0.2)
+automation_controller = ac_case
+  | add(ac_display, at=(-30, 20, -33))
+  | add(ac_led, at=(30, 30, -33))
+  | add(ac_led, at=(30, 20, -33))
+  | add(ac_terminal, at=(-40, -30, -32))

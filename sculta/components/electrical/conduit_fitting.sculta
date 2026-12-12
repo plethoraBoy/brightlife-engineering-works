@@ -1,0 +1,11 @@
+# Electrical — Conduit fitting (90° elbow)
+# 25 mm diameter conduit 90-degree elbow with coupling sockets at
+# both ends. Watertight manifold.
+units("mm")
+cf_pipe = box(70, 70, 25)
+  | mat("cf_pipe", color=(0.22, 0.24, 0.22), metallic=0.1, roughness=0.85)
+cf_coupling = cyl(16, 30, 24, axis=z)
+  | mat("cf_coupling", color=(0.55, 0.52, 0.48), metallic=0.85, roughness=0.25)
+conduit_elbow = cf_pipe
+  | add(cf_coupling, at=(-25, 0, 0))
+  | add(cf_coupling, at=(25, 0, 0))

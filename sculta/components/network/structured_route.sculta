@@ -1,0 +1,6 @@
+# Network — Structured cable route
+# Single Cat6 cable run segment: 8 mm diameter cable with bend radius.
+units("mm")
+cr_cable = cyl(4, 400, 16, axis=y)
+  | mat("cr_cable", color=(0.12, 0.14, 0.12), metallic=0.05, roughness=0.9)
+structured_route = cr_cable

@@ -1,0 +1,18 @@
+# Electrical — Junction box
+# 200 x 150 x 100 mm IP-rated junction box with removable lid and
+# four gland entries. Watertight manifold.
+units("mm")
+jb_case = box(200, 150, 100)
+  | bevel(all, 3, 2)
+  | mat("jb_case", color=(0.80, 0.78, 0.74), metallic=0.08, roughness=0.5)
+jb_lid = box(210, 160, 14)
+  | bevel(all, 2, 2)
+  | mat("jb_lid", color=(0.74, 0.72, 0.68), metallic=0.1, roughness=0.52)
+jb_gland = cyl(12, 14, 16, axis=z)
+  | mat("jb_gland", color=(0.55, 0.52, 0.48), metallic=0.85, roughness=0.25)
+junction_box = jb_case
+  | add(jb_lid, at=(0, 0, -57))
+  | add(jb_gland, at=(-80, -60, -50))
+  | add(jb_gland, at=(80, -60, -50))
+  | add(jb_gland, at=(-80, 60, -50))
+  | add(jb_gland, at=(80, 60, -50))

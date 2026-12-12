@@ -1,0 +1,15 @@
+# Security — Door controller
+# 150 x 100 x 35 mm enclosure with terminal block and mounting flange.
+units("mm")
+dc_case = box(150, 100, 35)
+  | bevel(all, 2, 2)
+  | mat("dc_case", color=(0.78, 0.76, 0.72), metallic=0.1, roughness=0.5)
+dc_lid = box(160, 110, 12)
+  | bevel(all, 1, 2)
+  | mat("dc_lid", color=(0.72, 0.70, 0.66), metallic=0.12, roughness=0.52)
+dc_terminal = box(6, 4, 24)
+  | mat("dc_terminal", color=(0.85, 0.80, 0.68), metallic=0.95, roughness=0.2)
+door_controller = dc_case
+  | add(dc_lid, at=(0, 0, -23.5))
+  | add(dc_terminal, at=(-50, 40, -22))
+  | add(dc_terminal, at=(50, 40, -22))

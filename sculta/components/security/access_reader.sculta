@@ -1,0 +1,13 @@
+# Security — Access control reader
+# 80 x 120 x 18 mm wall reader with credential window and status LED.
+units("mm")
+rc_case = box(80, 120, 18)
+  | bevel(all, 2, 2)
+  | mat("rc_case", color=(0.22, 0.24, 0.22), metallic=0.15, roughness=0.55)
+rc_window = box(40, 50, 4)
+  | mat("rc_window", color=(0.08, 0.12, 0.14), metallic=0.9, roughness=0.05)
+rc_led = cyl(4, 4, 4, axis=z)
+  | mat("rc_led", color=(0.12, 0.42, 0.18), emissive=(0.12, 0.42, 0.18), emissive_strength=2.5, roughness=0.1)
+access_reader = rc_case
+  | add(rc_window, at=(0, -30, -11))
+  | add(rc_led, at=(0, 48, -11))

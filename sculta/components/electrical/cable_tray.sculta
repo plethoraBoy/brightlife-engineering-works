@@ -1,0 +1,17 @@
+# Electrical — Cable tray
+# 1000 x 100 x 50 mm ladder-style cable tray section with side rails
+# and cross rungs. Watertight manifold.
+units("mm")
+ct_rail = box(1000, 100, 6)
+  | bevel(all, 2, 2)
+  | mat("ct_rail", color=(0.78, 0.76, 0.72), metallic=0.15, roughness=0.5)
+ct_rung = box(80, 10, 50)
+  | bevel(all, 1, 2)
+  | mat("ct_rung", color=(0.72, 0.70, 0.66), metallic=0.12, roughness=0.55)
+cable_tray = ct_rail
+  | add(ct_rail, at=(0, 0, -25))
+  | add(ct_rung, at=(-400, 45, 0))
+  | add(ct_rung, at=(-200, 45, 0))
+  | add(ct_rung, at=(0, 45, 0))
+  | add(ct_rung, at=(200, 45, 0))
+  | add(ct_rung, at=(400, 45, 0))

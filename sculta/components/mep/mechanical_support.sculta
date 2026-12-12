@@ -1,0 +1,11 @@
+# MEP — Mechanical support (pipe strap/hanger)
+# 100 x 30 x 6 mm galvanised strap with mounting holes and bolt.
+units("mm")
+ms_strap = box(100, 30, 6)
+  | bevel(all, 1, 2)
+  | mat("ms_strap", color=(0.82, 0.80, 0.76), metallic=0.75, roughness=0.3)
+ms_bolt = cyl(6, 12, 10, axis=z)
+  | mat("ms_bolt", color=(0.85, 0.80, 0.68), metallic=0.95, roughness=0.2)
+mechanical_support = ms_strap
+  | add(ms_bolt, at=(-35, 0, 0))
+  | add(ms_bolt, at=(35, 0, 0))

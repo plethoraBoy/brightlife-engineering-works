@@ -1,0 +1,12 @@
+# Fire safety — Sprinkler head (pendent)
+# 15 mm sprinkler head with deflector plate and escutcheon.
+units("mm")
+sp_inlet = cyl(8, 24, 16, axis=z)
+  | mat("sp_inlet", color=(0.85, 0.80, 0.68), metallic=0.95, roughness=0.2)
+sp_deflector = box(32, 32, 4)
+  | mat("sp_deflector", color=(0.85, 0.80, 0.68), metallic=0.95, roughness=0.2)
+sp_escutcheon = cyl(22, 6, 24, axis=z)
+  | mat("sp_escutcheon", color=(0.85, 0.80, 0.68), metallic=0.75, roughness=0.3)
+sprinkler_head = sp_inlet
+  | add(sp_deflector, at=(0, 0, 30))
+  | add(sp_escutcheon, at=(0, 0, 2))

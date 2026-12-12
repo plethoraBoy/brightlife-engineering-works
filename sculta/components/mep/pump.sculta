@@ -1,0 +1,14 @@
+# MEP — Pump (circulator)
+# 200 x 150 x 180 mm circulator pump with motor housing and flanges.
+units("mm")
+pp_housing = box(120, 80, 120)
+  | bevel(all, 3, 2)
+  | mat("pp_housing", color=(0.85, 0.80, 0.68), metallic=0.85, roughness=0.25)
+pp_motor = cyl(60, 120, 66, axis=y)
+  | mat("pp_motor", color=(0.22, 0.24, 0.22), metallic=0.4, roughness=0.55)
+pp_flange = box(80, 80, 12)
+  | mat("pp_flange", color=(0.85, 0.80, 0.68), metallic=0.85, roughness=0.25)
+pump = pp_housing
+  | add(pp_motor, at=(0, 66, 0))
+  | add(pp_flange, at=(0, 0, -66))
+  | add(pp_flange, at=(0, 0, 66))

@@ -1,0 +1,10 @@
+# Fire safety — Alarm sounder
+# 130 x 60 x 40 mm wall-mounted electronic sounder with grille front.
+units("mm")
+as_case = box(130, 60, 40)
+  | bevel(all, 2, 2)
+  | mat("as_case", color=(0.92, 0.08, 0.06), metallic=0.1, roughness=0.55)
+as_grille = box(110, 40, 4)
+  | mat("as_grille", color=(0.70, 0.68, 0.64), metallic=0.85, roughness=0.25)
+alarm_sounder = as_case
+  | add(as_grille, at=(0, 0, -22))

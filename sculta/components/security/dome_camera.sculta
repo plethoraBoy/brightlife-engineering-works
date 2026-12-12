@@ -1,0 +1,13 @@
+# Security — CCTV dome camera
+# 110 mm diameter dome camera with mounting base and smoked dome shell.
+units("mm")
+dome_base = cyl(60, 16, 32, axis=z)
+  | mat("dome_base", color=(0.72, 0.70, 0.66), metallic=0.2, roughness=0.5)
+dome_shell = cyl(90, 44, 48, axis=z)
+  | bevel(top_rim, 2, 4)
+  | mat("dome_shell", color=(0.85, 0.82, 0.78), metallic=0.05, roughness=0.45)
+dome_lens = cyl(24, 6, 20, axis=z)
+  | mat("dome_lens", color=(0.12, 0.16, 0.18), metallic=0.9, roughness=0.08)
+dome_camera = dome_base
+  | add(dome_shell, at=(0, 0, 30))
+  | add(dome_lens, at=(0, 0, 54))

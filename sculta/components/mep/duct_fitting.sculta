@@ -1,0 +1,9 @@
+# MEP — Duct fitting (90° elbow)
+# 400 x 200 mm rectangular duct 90-degree elbow.
+units("mm")
+df_duct = box(400, 200, 300)
+  | mat("df_duct", color=(0.85, 0.82, 0.78), metallic=0.75, roughness=0.3)
+df_flange = box(400, 200, 12)
+  | mat("df_flange", color=(0.78, 0.76, 0.72), metallic=0.85, roughness=0.25)
+duct_elbow = df_duct
+  | add(df_flange, at=(0, 0, -156))

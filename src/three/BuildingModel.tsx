@@ -16,6 +16,7 @@ import {
   tileTex,
   woodTex,
 } from "./textures";
+import { ScultaMesh } from "./ScultaMesh";
 
 export const FLOOR_HEIGHT = 3.2;
 export const FLOOR_COUNT = 6;
@@ -505,12 +506,12 @@ function Floor({
       <Interior index={index} active={active} quality={quality} mode={mode} />
       {index === 0 && <GroundRoom />}
 
-      <ElectricalFloor index={index} active={active} />
-      <SecurityFloor index={index} active={active} />
-      <NetworkFloor index={index} active={active} />
-      <FireFloor index={index} active={active} />
-      <AutomationFloor index={index} active={active} />
-      <MepFloor active={active} />
+      <ElectricalFloor index={index} active={active} quality={quality} />
+      <SecurityFloor index={index} active={active} quality={quality} />
+      <NetworkFloor index={index} active={active} quality={quality} />
+      <FireFloor index={index} active={active} quality={quality} />
+      <AutomationFloor index={index} active={active} quality={quality} />
+      <MepFloor active={active} quality={quality} />
 
       {focusedFloor === index && <FloorFrame />}
     </group>
@@ -886,7 +887,7 @@ function GroundRoom() {
 /*  Electrical                                                         */
 /* ------------------------------------------------------------------ */
 
-export function ElectricalFloor({ index, active }: { index: number; active: SystemId | null }) {
+export function ElectricalFloor({ index, active, quality }: { index: number; active: SystemId | null; quality: "low" | "high" }) {
   const on = active === "electrical";
   return (
     <group>
@@ -906,31 +907,15 @@ export function ElectricalFloor({ index, active }: { index: number; active: Syst
         />
       </mesh>
 
-      {/* floor distribution board */}
-      <group position={[-3.05, 1.5, -1.3]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh>
-          <boxGeometry args={[1.05, 1.35, 0.22]} />
-          <meshStandardMaterial color="#b9b3a6" metalness={0.3} roughness={0.6} />
-        </mesh>
-        <mesh position={[0, 0, 0.12]}>
-          <boxGeometry args={[0.88, 1.15, 0.025]} />
-          <meshStandardMaterial color="#dcd7cc" metalness={0.2} roughness={0.5} />
-        </mesh>
-        {[-0.28, 0, 0.28].map((y) =>
-          [-0.28, -0.09, 0.1, 0.29].map((x) => (
-            <mesh key={`${x}-${y}`} position={[x, y, 0.145]}>
-              <boxGeometry args={[0.12, 0.17, 0.03]} />
-              <meshStandardMaterial color="#3c403c" roughness={0.6} />
-            </mesh>
-          )),
-        )}
-        {[-0.25, 0.05, 0.35].map((x) => (
-          <mesh key={x} position={[x, -0.46, 0.15]}>
-            <sphereGeometry args={[0.022, 10, 10]} />
-            <meshStandardMaterial color="#9fce9b" emissive="#9fce9b" emissiveIntensity={on ? 1.6 : 0.7} />
-          </mesh>
-        ))}
-      </group>
+      {/* floor distribution board — Sculta-engineered */}
+      <ScultaMesh
+        key="distribution_board"
+        position={[-3.05, 1.5, -1.3]}
+        rotation={[0, Math.PI / 2, 0]}
+        shadows={quality === "high"}
+        active={on}
+        emissiveColor={systemColor.electrical}
+      />
 
       {/* conduits along the ceiling */}
       <mesh position={[-2.0, 2.93, -2.6]}>
@@ -944,22 +929,23 @@ export function ElectricalFloor({ index, active }: { index: number; active: Syst
 
       {index === 0 && (
         <group position={[-6.4, 0, -4.1]}>
-          {[-0.9, 0, 0.9].map((x) => (
-            <group key={x} position={[x, 1.05, 0]}>
-              <mesh castShadow>
-                <boxGeometry args={[0.82, 2.1, 0.62]} />
-                <meshStandardMaterial color="#a9a396" metalness={0.35} roughness={0.5} />
-              </mesh>
-              <mesh position={[0, 0.5, 0.32]}>
-                <boxGeometry args={[0.6, 0.28, 0.02]} />
-                <meshStandardMaterial color="#30342f" roughness={0.4} />
-              </mesh>
-              <mesh position={[0, -0.25, 0.32]}>
-                <boxGeometry args={[0.04, 0.9, 0.02]} />
-                <meshStandardMaterial color="#c8a05a" metalness={0.7} roughness={0.35} />
-              </mesh>
-            </group>
-          ))}
+          {/* main switchgear — Sculta-engineered */}
+          <ScultaMesh
+            key="switchgear"
+            position={[-0.9, 1.05, 0]}
+            rotation={[0, Math.PI / 2, 0]}
+            shadows={quality === "high"}
+            active={on}
+            emissiveColor={systemColor.electrical}
+          />
+          <mesh position={[0, 0.5, 0.32]}>
+            <boxGeometry args={[0.6, 0.28, 0.02]} />
+            <meshStandardMaterial color="#30342f" roughness={0.4} />
+          </mesh>
+          <mesh position={[0, -0.25, 0.32]}>
+            <boxGeometry args={[0.04, 0.9, 0.02]} />
+            <meshStandardMaterial color="#c8a05a" metalness={0.7} roughness={0.35} />
+          </mesh>
         </group>
       )}
 
@@ -982,39 +968,6 @@ export function ElectricalFloor({ index, active }: { index: number; active: Syst
 /* ------------------------------------------------------------------ */
 /*  Security                                                           */
 /* ------------------------------------------------------------------ */
-
-function CameraUnit({
-  position,
-  rotation,
-}: {
-  position: [number, number, number];
-  rotation: [number, number, number];
-}) {
-  return (
-    <group position={position} rotation={rotation}>
-      <mesh position={[0, -0.16, 0]}>
-        <boxGeometry args={[0.1, 0.32, 0.1]} />
-        <meshStandardMaterial color={COLORS.steelLight} metalness={0.6} roughness={0.4} />
-      </mesh>
-      <mesh position={[0, 0, 0.16]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.11, 0.13, 0.42, 16]} />
-        <meshStandardMaterial color="#dfe0da" metalness={0.2} roughness={0.45} />
-      </mesh>
-      <mesh position={[0, 0, 0.39]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.085, 0.085, 0.05, 20]} />
-        <meshStandardMaterial color="#1f2424" metalness={0.5} roughness={0.2} />
-      </mesh>
-      <mesh position={[0, 0, 0.42]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.045, 0.045, 0.02, 16]} />
-        <meshStandardMaterial color="#5d7c86" emissive="#5d7c86" emissiveIntensity={0.5} />
-      </mesh>
-      <mesh position={[0, 0.13, 0.16]}>
-        <boxGeometry args={[0.24, 0.04, 0.4]} />
-        <meshStandardMaterial color="#d5d5cf" metalness={0.2} roughness={0.5} />
-      </mesh>
-    </group>
-  );
-}
 
 function CoverageCone({
   position,
@@ -1054,26 +1007,57 @@ function CoverageCone({
 export function SecurityFloor({
   index,
   active,
+  quality,
 }: {
   index: number;
   active: SystemId | null;
+  quality: "low" | "high";
 }) {
   const on = active === "security";
   return (
     <group>
       {(index === 0 || index === 2 || index === 4) && (
         <>
-          <CameraUnit position={[7.72, 2.55, 5.1]} rotation={[0.18, 0.7, 0]} />
-          <CameraUnit position={[-7.72, 2.55, 5.1]} rotation={[0.18, -0.7, 0]} />
+          <ScultaMesh
+            key="dome_camera"
+            position={[7.72, 2.55, 5.1]}
+            rotation={[0.18, 0.7, 0]}
+            shadows={quality === "high"}
+            active={on}
+            emissiveColor={systemColor.security}
+          />
+          <ScultaMesh
+            key="dome_camera"
+            position={[-7.72, 2.55, 5.1]}
+            rotation={[0.18, -0.7, 0]}
+            shadows={quality === "high"}
+            active={on}
+            emissiveColor={systemColor.security}
+          />
         </>
       )}
       {(index === 1 || index === 3 || index === 5) && (
         <>
-          <CameraUnit position={[7.72, 2.55, -5.1]} rotation={[0.18, 2.4, 0]} />
-          <CameraUnit position={[-7.72, 2.55, -5.1]} rotation={[0.18, -2.4, 0]} />
+          <ScultaMesh
+            key="bullet_camera"
+            position={[7.72, 2.55, -5.1]}
+            rotation={[0.18, 2.4, 0]}
+            shadows={quality === "high"}
+            active={on}
+            emissiveColor={systemColor.security}
+          />
+          <ScultaMesh
+            key="bullet_camera"
+            position={[-7.72, 2.55, -5.1]}
+            rotation={[0.18, -2.4, 0]}
+            shadows={quality === "high"}
+            active={on}
+            emissiveColor={systemColor.security}
+          />
         </>
       )}
 
+      {/* coverage cones (active state only) */}
       {on && (
         <>
           <CoverageCone position={[7.72, 2.55, 5.1]} direction={[0.5, -0.7, 0.55]} color={systemColor.security} />
@@ -1084,11 +1068,15 @@ export function SecurityFloor({
         </>
       )}
 
-      {/* access reader at the core */}
-      <mesh position={[-3.0, 1.35, -0.62]} rotation={[0, Math.PI / 2, 0]}>
-        <boxGeometry args={[0.14, 0.24, 0.04]} />
-        <meshStandardMaterial color="#252a27" roughness={0.4} />
-      </mesh>
+      {/* access reader at the core — Sculta-engineered */}
+      <ScultaMesh
+        key="access_reader"
+        position={[-3.0, 1.35, -0.62]}
+        rotation={[0, Math.PI / 2, 0]}
+        shadows={quality === "high"}
+        active={on}
+        emissiveColor={systemColor.security}
+      />
       <mesh position={[-3.02, 1.4, -0.62]} rotation={[0, Math.PI / 2, 0]}>
         <boxGeometry args={[0.03, 0.03, 0.012]} />
         <meshStandardMaterial color="#93d3a2" emissive="#93d3a2" emissiveIntensity={on ? 2 : 0.8} />
@@ -1146,39 +1134,6 @@ export function SecurityFloor({
 /*  Network                                                            */
 /* ------------------------------------------------------------------ */
 
-function NetworkRack({ position, active }: { position: [number, number, number]; active: boolean }) {
-  return (
-    <group position={position}>
-      <mesh position={[0, 1.0, 0]}>
-        <boxGeometry args={[0.78, 2.0, 0.72]} />
-        <meshStandardMaterial color="#313633" metalness={0.35} roughness={0.55} />
-      </mesh>
-      <mesh position={[0, 1.0, 0.37]}>
-        <boxGeometry args={[0.68, 1.86, 0.02]} />
-        <meshStandardMaterial color="#1d211f" roughness={0.45} />
-      </mesh>
-      {[1.55, 1.32, 1.09, 0.86, 0.63, 0.4].map((y) => (
-        <group key={y} position={[0, y, 0.39]}>
-          <mesh>
-            <boxGeometry args={[0.62, 0.11, 0.02]} />
-            <meshStandardMaterial color="#4a514d" metalness={0.4} roughness={0.5} />
-          </mesh>
-          {[-0.24, -0.16, -0.08, 0, 0.08, 0.16, 0.24].map((x) => (
-            <mesh key={x} position={[x, 0, 0.015]}>
-              <boxGeometry args={[0.035, 0.045, 0.012]} />
-              <meshStandardMaterial color="#9cbaa4" emissive="#8fd6a2" emissiveIntensity={active ? 1.1 : 0.25} />
-            </mesh>
-          ))}
-        </group>
-      ))}
-      <mesh position={[0, 2.04, 0]}>
-        <boxGeometry args={[0.82, 0.05, 0.76]} />
-        <meshStandardMaterial color="#3d423e" metalness={0.4} roughness={0.5} />
-      </mesh>
-    </group>
-  );
-}
-
 function NetworkPulse({ active, y, z }: { active: boolean; y: number; z: number }) {
   const group = useRef<THREE.Group>(null!);
   useFrame((state) => {
@@ -1202,7 +1157,7 @@ function NetworkPulse({ active, y, z }: { active: boolean; y: number; z: number 
   );
 }
 
-export function NetworkFloor({ index, active }: { index: number; active: SystemId | null }) {
+export function NetworkFloor({ index, active, quality }: { index: number; active: SystemId | null; quality: "low" | "high" }) {
   const on = active === "network";
   return (
     <group>
@@ -1240,8 +1195,23 @@ export function NetworkFloor({ index, active }: { index: number; active: SystemI
 
       {index === 0 && (
         <group position={[6.0, 0, -3.5]}>
-          <NetworkRack position={[-0.55, 0, 0]} active={on} />
-          <NetworkRack position={[0.55, 0, 0]} active={on} />
+          {/* server cabinet — Sculta-engineered */}
+          <ScultaMesh
+            key="server_cabinet"
+            position={[-0.55, 0, 0]}
+            rotation={[0, Math.PI / 2, 0]}
+            shadows={quality === "high"}
+            active={on}
+            emissiveColor={systemColor.network}
+          />
+          <ScultaMesh
+            key="network_rack"
+            position={[0.55, 0, 0]}
+            rotation={[0, Math.PI / 2, 0]}
+            shadows={quality === "high"}
+            active={on}
+            emissiveColor={systemColor.network}
+          />
           <mesh position={[0, 2.2, 0]}>
             <boxGeometry args={[2.0, 0.06, 0.8]} />
             <meshStandardMaterial color="#5f5b51" metalness={0.3} roughness={0.6} />
@@ -1256,7 +1226,7 @@ export function NetworkFloor({ index, active }: { index: number; active: SystemI
 /*  Fire & safety                                                       */
 /* ------------------------------------------------------------------ */
 
-export function FireFloor({ index, active }: { index: number; active: SystemId | null }) {
+export function FireFloor({ index, active, quality }: { index: number; active: SystemId | null; quality: "low" | "high" }) {
   const on = active === "fire";
   const heads = [-5.4, -2.4, 0.6, 3.6, 6.6];
   return (
@@ -1273,10 +1243,13 @@ export function FireFloor({ index, active }: { index: number; active: SystemId |
       </mesh>
       {heads.map((x) => (
         <group key={x} position={[x, 2.78, 1.9]}>
-          <mesh>
-            <cylinderGeometry args={[0.018, 0.018, 0.2, 8]} />
-            <meshStandardMaterial color="#a05a44" metalness={0.4} roughness={0.5} />
-          </mesh>
+          <ScultaMesh
+            key={`sprinkler_${x}`}
+            position={[0, -0.22, 0]}
+            shadows={quality === "high"}
+            active={on}
+            emissiveColor={systemColor.fire}
+          />
           <mesh position={[0, -0.12, 0]}>
             <cylinderGeometry args={[0.07, 0.055, 0.04, 12]} />
             <meshStandardMaterial color="#b9a58d" metalness={0.6} roughness={0.4} />
@@ -1297,11 +1270,15 @@ export function FireFloor({ index, active }: { index: number; active: SystemId |
         ))}
       </Instances>
 
-      {/* emergency luminaire */}
-      <mesh position={[-3.0, 2.35, -2.0]} rotation={[0, Math.PI / 2, 0]}>
-        <boxGeometry args={[0.3, 0.12, 0.07]} />
-        <meshStandardMaterial color="#e8e4d9" roughness={0.5} />
-      </mesh>
+      {/* emergency luminaire — Sculta-engineered */}
+      <ScultaMesh
+        key="emergency_luminaire"
+        position={[-3.0, 2.35, -2.0]}
+        rotation={[0, Math.PI / 2, 0]}
+        shadows={quality === "high"}
+        active={on}
+        emissiveColor={systemColor.fire}
+      />
       <mesh position={[-3.0, 2.35, -1.96]} rotation={[0, Math.PI / 2, 0]}>
         <boxGeometry args={[0.12, 0.04, 0.02]} />
         <meshStandardMaterial color="#9fd6a6" emissive="#9fd6a6" emissiveIntensity={on ? 1.8 : 0.6} />
@@ -1309,24 +1286,27 @@ export function FireFloor({ index, active }: { index: number; active: SystemId |
 
       {index === 0 && (
         <>
-          <group position={[3.4, 1.1, 4.95]} rotation={[0, Math.PI, 0]}>
-            <mesh>
-              <boxGeometry args={[0.95, 1.3, 0.22]} />
-              <meshStandardMaterial color="#9c3f2f" roughness={0.55} />
-            </mesh>
-            <mesh position={[0, 0.2, 0.125]}>
-              <boxGeometry args={[0.6, 0.34, 0.02]} />
-              <meshStandardMaterial color="#2b2620" roughness={0.4} />
-            </mesh>
-            <mesh position={[0, -0.32, 0.125]}>
-              <boxGeometry args={[0.34, 0.2, 0.015]} />
-              <meshStandardMaterial color="#d7cdbd" roughness={0.5} />
-            </mesh>
-            <mesh position={[0.28, 0.5, 0.13]}>
-              <sphereGeometry args={[0.035, 12, 12]} />
-              <meshStandardMaterial color="#e0a08c" emissive="#e0a08c" emissiveIntensity={on ? 2 : 0.7} />
-            </mesh>
-          </group>
+          {/* fire alarm control panel — Sculta-engineered */}
+          <ScultaMesh
+            key="fire_panel"
+            position={[3.4, 1.1, 4.95]}
+            rotation={[0, Math.PI, 0]}
+            shadows={quality === "high"}
+            active={on}
+            emissiveColor={systemColor.fire}
+          />
+          <mesh position={[0, 0.2, 0.125]}>
+            <boxGeometry args={[0.6, 0.34, 0.02]} />
+            <meshStandardMaterial color="#2b2620" roughness={0.4} />
+          </mesh>
+          <mesh position={[0, -0.32, 0.125]}>
+            <boxGeometry args={[0.34, 0.2, 0.015]} />
+            <meshStandardMaterial color="#d7cdbd" roughness={0.5} />
+          </mesh>
+          <mesh position={[0.28, 0.5, 0.13]}>
+            <sphereGeometry args={[0.035, 12, 12]} />
+            <meshStandardMaterial color="#e0a08c" emissive="#e0a08c" emissiveIntensity={on ? 2 : 0.7} />
+          </mesh>
           <mesh position={[4.5, 1.45, 4.9]} rotation={[0, Math.PI, 0]}>
             <cylinderGeometry args={[0.09, 0.09, 0.16, 16]} />
             <meshStandardMaterial color="#a24b36" metalness={0.2} roughness={0.5} />
@@ -1335,6 +1315,16 @@ export function FireFloor({ index, active }: { index: number; active: SystemId |
             <boxGeometry args={[0.16, 0.2, 0.05]} />
             <meshStandardMaterial color="#a24b36" roughness={0.5} />
           </mesh>
+
+          {/* alarm sounder — Sculta-engineered */}
+          <ScultaMesh
+            key="alarm_sounder"
+            position={[-2.4, 1.25, -0.7]}
+            rotation={[0, Math.PI / 2, 0]}
+            shadows={quality === "high"}
+            active={on}
+            emissiveColor={systemColor.fire}
+          />
         </>
       )}
     </group>
@@ -1345,15 +1335,19 @@ export function FireFloor({ index, active }: { index: number; active: SystemId |
 /*  Automation                                                         */
 /* ------------------------------------------------------------------ */
 
-export function AutomationFloor({ index, active }: { index: number; active: SystemId | null }) {
+export function AutomationFloor({ index, active, quality }: { index: number; active: SystemId | null; quality: "low" | "high" }) {
   const on = active === "automation";
   return (
     <group>
-      {/* touch panel */}
-      <mesh position={[-2.9, 1.55, 0.45]} rotation={[0, Math.PI / 2, 0]}>
-        <boxGeometry args={[0.4, 0.62, 0.06]} />
-        <meshStandardMaterial color="#252a27" roughness={0.3} />
-      </mesh>
+      {/* touch panel — Sculta-engineered */}
+      <ScultaMesh
+        key="smart_switch"
+        position={[-2.9, 1.55, 0.45]}
+        rotation={[0, Math.PI / 2, 0]}
+        shadows={quality === "high"}
+        active={on}
+        emissiveColor={systemColor.automation}
+      />
       <mesh position={[-2.93, 1.55, 0.45]} rotation={[0, Math.PI / 2, 0]}>
         <boxGeometry args={[0.3, 0.5, 0.012]} />
         <meshStandardMaterial
@@ -1370,11 +1364,14 @@ export function AutomationFloor({ index, active }: { index: number; active: Syst
         <meshStandardMaterial color="#2d322e" roughness={0.4} />
       </mesh>
 
-      {/* presence sensor */}
-      <mesh position={[1.4, 2.97, 1.4]}>
-        <cylinderGeometry args={[0.06, 0.06, 0.03, 14]} />
-        <meshStandardMaterial color="#e5e0d5" roughness={0.5} />
-      </mesh>
+      {/* presence sensor — Sculta-engineered */}
+      <ScultaMesh
+        key="sensor_housing"
+        position={[1.4, 2.97, 1.4]}
+        shadows={quality === "high"}
+        active={on}
+        emissiveColor={systemColor.automation}
+      />
 
       {/* automated shading on some bays */}
       {(index === 2 || index === 4) &&
@@ -1411,15 +1408,17 @@ export function AutomationFloor({ index, active }: { index: number; active: Syst
 /*  MEP                                                                */
 /* ------------------------------------------------------------------ */
 
-export function MepFloor({ active }: { active: SystemId | null }) {
+export function MepFloor({ active, quality }: { active: SystemId | null; quality: "low" | "high" }) {
   const on = active === "mep";
   return (
     <group>
-      {/* supply duct riser */}
-      <mesh position={[6.8, 1.6, -3.9]}>
-        <boxGeometry args={[0.86, 3.2, 0.7]} />
-        <meshStandardMaterial color="#9aa0a0" metalness={0.55} roughness={0.42} />
-      </mesh>
+      {/* supply duct riser — Sculta-engineered */}
+      <ScultaMesh
+        key="hvac_duct"
+        position={[6.8, 1.6, -3.9]}
+        rotation={[0, 0, 0]}
+        shadows={quality === "high"}
+      />
       {[0.6, 1.6, 2.6].map((y) => (
         <mesh key={y} position={[6.8, y, -3.9]}>
           <boxGeometry args={[0.9, 0.05, 0.74]} />
@@ -1427,37 +1426,46 @@ export function MepFloor({ active }: { active: SystemId | null }) {
         </mesh>
       ))}
 
-      {/* branch duct */}
-      <mesh position={[4.0, 2.52, -2.4]}>
-        <boxGeometry args={[5.6, 0.52, 0.62]} />
-        <meshStandardMaterial color="#a3a9a8" metalness={0.55} roughness={0.45} />
-      </mesh>
+      {/* branch duct — Sculta-engineered */}
+      <ScultaMesh
+        key="duct_fitting"
+        position={[4.0, 2.52, -2.4]}
+        rotation={[0, 0, 0]}
+        shadows={quality === "high"}
+      />
       <mesh position={[1.6, 2.52, -2.4]}>
         <boxGeometry args={[0.08, 0.6, 0.7]} />
         <meshStandardMaterial color="#7d8382" metalness={0.5} roughness={0.5} />
       </mesh>
 
-      {/* chilled water risers */}
-      <mesh position={[5.9, 1.6, -4.35]} rotation={[Math.PI, 0, 0]}>
-        <cylinderGeometry args={[0.065, 0.065, 3.2, 12]} />
-        <meshStandardMaterial color="#5b7c8c" metalness={0.5} roughness={0.4} />
-      </mesh>
-      <mesh position={[6.15, 1.6, -4.35]}>
-        <cylinderGeometry args={[0.05, 0.05, 3.2, 12]} />
-        <meshStandardMaterial color="#8a6f63" metalness={0.5} roughness={0.4} />
-      </mesh>
+      {/* chilled water risers — Sculta-engineered */}
+      <ScultaMesh
+        key="water_pipe"
+        position={[5.9, 1.6, -4.35]}
+        rotation={[Math.PI / 2, 0, 0]}
+        shadows={quality === "high"}
+      />
+      <ScultaMesh
+        key="water_pipe"
+        position={[6.15, 1.6, -4.35]}
+        rotation={[Math.PI / 2, 0, 0]}
+        shadows={quality === "high"}
+      />
 
-      {/* plumbing stack */}
-      <mesh position={[7.45, 1.6, 2.4]}>
-        <cylinderGeometry args={[0.075, 0.075, 3.2, 12]} />
-        <meshStandardMaterial color="#cfc9bc" metalness={0.2} roughness={0.5} />
-      </mesh>
+      {/* plumbing stack — Sculta-engineered */}
+      <ScultaMesh
+        key="water_pipe"
+        position={[7.45, 1.6, 2.4]}
+        rotation={[Math.PI / 2, 0, 0]}
+        shadows={quality === "high"}
+      />
 
-      {/* fan coil unit */}
-      <mesh position={[-0.8, 2.62, -0.9]}>
-        <boxGeometry args={[1.0, 0.34, 0.56]} />
-        <meshStandardMaterial color="#9ba1a0" metalness={0.45} roughness={0.5} />
-      </mesh>
+      {/* fan coil unit — Sculta-engineered */}
+      <ScultaMesh
+        key="ventilation_component"
+        position={[-0.8, 2.62, -0.9]}
+        shadows={quality === "high"}
+      />
       <mesh position={[-0.8, 2.62, -0.61]}>
         <boxGeometry args={[0.86, 0.22, 0.02]} />
         <meshStandardMaterial color="#565c5b" metalness={0.4} roughness={0.6} />
@@ -1508,45 +1516,47 @@ function Roof({ exploded, focusedFloor, quality }: { exploded: boolean; focusedF
         </mesh>
       ))}
 
-      {/* AHU */}
-      <group position={[-1.0, 1.05, 0.3]}>
-        <mesh castShadow={quality === "high"}>
-          <boxGeometry args={[3.4, 1.5, 1.9]} />
-          <meshStandardMaterial color="#b9b8af" metalness={0.35} roughness={0.55} />
+      {/* AHU — Sculta-engineered */}
+      <ScultaMesh
+        key="hvac_duct"
+        position={[-1.0, 1.05, 0.3]}
+        rotation={[0, 0, 0]}
+        scale={[1.3, 1.0, 1.0]}
+        shadows={quality === "high"}
+      />
+      <mesh position={[0, 0.76, 0]}>
+        <boxGeometry args={[3.5, 0.06, 2.0]} />
+        <meshStandardMaterial color="#9b9a91" metalness={0.4} roughness={0.5} />
+      </mesh>
+      {[-0.95, 0, 0.95].map((x) => (
+        <mesh key={x} position={[x, 0.82, 0]}>
+          <cylinderGeometry args={[0.34, 0.34, 0.1, 24]} />
+          <meshStandardMaterial color="#6d7473" metalness={0.6} roughness={0.35} />
         </mesh>
-        <mesh position={[0, 0.76, 0]}>
-          <boxGeometry args={[3.5, 0.06, 2.0]} />
-          <meshStandardMaterial color="#9b9a91" metalness={0.4} roughness={0.5} />
-        </mesh>
-        {[-0.95, 0, 0.95].map((x) => (
-          <mesh key={x} position={[x, 0.82, 0]}>
-            <cylinderGeometry args={[0.34, 0.34, 0.1, 24]} />
-            <meshStandardMaterial color="#6d7473" metalness={0.6} roughness={0.35} />
-          </mesh>
-        ))}
-        <mesh position={[1.75, 0, 0]}>
-          <boxGeometry args={[0.1, 0.7, 0.6]} />
-          <meshStandardMaterial color="#8e9695" metalness={0.5} roughness={0.4} />
-        </mesh>
-      </group>
+      ))}
+      <mesh position={[1.75, 0, 0]}>
+        <boxGeometry args={[0.1, 0.7, 0.6]} />
+        <meshStandardMaterial color="#8e9695" metalness={0.5} roughness={0.4} />
+      </mesh>
 
-      {/* chiller */}
-      <group position={[3.6, 0.65, -1.6]}>
-        <mesh castShadow={quality === "high"}>
-          <boxGeometry args={[2.4, 1.1, 1.5]} />
-          <meshStandardMaterial color="#a8adaa" metalness={0.5} roughness={0.45} />
+      {/* chiller — Sculta-engineered */}
+      <ScultaMesh
+        key="pump"
+        position={[3.6, 0.65, -1.6]}
+        rotation={[0, 0, 0]}
+        scale={[0.8, 0.8, 0.8]}
+        shadows={quality === "high"}
+      />
+      {[-0.6, 0.6].map((x) => (
+        <mesh key={x} position={[x, 0.6, 0]}>
+          <cylinderGeometry args={[0.38, 0.38, 0.12, 24]} />
+          <meshStandardMaterial color="#666d6c" metalness={0.65} roughness={0.3} />
         </mesh>
-        {[-0.6, 0.6].map((x) => (
-          <mesh key={x} position={[x, 0.6, 0]}>
-            <cylinderGeometry args={[0.38, 0.38, 0.12, 24]} />
-            <meshStandardMaterial color="#666d6c" metalness={0.65} roughness={0.3} />
-          </mesh>
-        ))}
-        <mesh position={[-1.1, 0.1, -0.8]}>
-          <boxGeometry args={[0.14, 0.6, 0.3]} />
-          <meshStandardMaterial color="#657c8a" metalness={0.5} roughness={0.4} />
-        </mesh>
-      </group>
+      ))}
+      <mesh position={[-1.1, 0.1, -0.8]}>
+        <boxGeometry args={[0.14, 0.6, 0.3]} />
+        <meshStandardMaterial color="#657c8a" metalness={0.5} roughness={0.4} />
+      </mesh>
 
       {/* water tank */}
       <group position={[5.1, 1.0, 2.7]}>
@@ -2110,21 +2120,14 @@ function Basement({
           <meshStandardMaterial color="#93a5a1" metalness={0.35} roughness={0.5} />
         </mesh>
       </group>
-      {/* pump set */}
-      <group position={[-4.2, -0.95, -2]}>
-        <mesh castShadow={quality === "high"}>
-          <boxGeometry args={[1.5, 0.7, 0.9]} />
-          <meshStandardMaterial color="#5f7378" metalness={0.5} roughness={0.45} />
-        </mesh>
-        <mesh position={[0.45, 0.55, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.3, 0.3, 0.9, 20]} />
-          <meshStandardMaterial color="#7d8f96" metalness={0.55} roughness={0.4} />
-        </mesh>
-        <mesh position={[-0.55, 0.62, 0]}>
-          <cylinderGeometry args={[0.12, 0.12, 0.7, 14]} />
-          <meshStandardMaterial color="#a8b4b8" metalness={0.6} roughness={0.35} />
-        </mesh>
-      </group>
+      {/* pump set — Sculta-engineered */}
+      <ScultaMesh
+        key="pump"
+        position={[-4.2, -0.95, -2]}
+        rotation={[0, 0, 0]}
+        scale={[0.5, 0.5, 0.5]}
+        shadows={quality === "high"}
+      />
       {/* earthing pit */}
       <group position={[-6.6, -0.9, 3.2]}>
         <mesh>

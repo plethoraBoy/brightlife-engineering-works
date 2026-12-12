@@ -1,0 +1,14 @@
+# Network — Fibre distribution enclosure
+# 300 x 300 x 100 mm wall-mounted fibre termination box with splice tray.
+units("mm")
+fd_case = box(300, 300, 100)
+  | bevel(all, 3, 2)
+  | mat("fd_case", color=(0.80, 0.78, 0.74), metallic=0.08, roughness=0.5)
+fd_lid = box(310, 310, 14)
+  | bevel(all, 2, 2)
+  | mat("fd_lid", color=(0.74, 0.72, 0.68), metallic=0.1, roughness=0.52)
+fd_tray = box(260, 220, 12)
+  | mat("fd_tray", color=(0.85, 0.82, 0.78), metallic=0.1, roughness=0.5)
+fibre_distribution = fd_case
+  | add(fd_lid, at=(0, 0, -57))
+  | add(fd_tray, at=(0, 0, -40))

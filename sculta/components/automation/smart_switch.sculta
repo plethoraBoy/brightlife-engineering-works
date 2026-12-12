@@ -1,0 +1,13 @@
+# Automation — Smart switch (gang wall plate)
+# 86 x 86 x 10 mm single-gang smart switch plate with touch surface.
+units("mm")
+sw_plate = box(86, 86, 10)
+  | bevel(all, 1, 2)
+  | mat("sw_plate", color=(0.92, 0.90, 0.85), metallic=0.05, roughness=0.6)
+sw_surface = box(50, 50, 4)
+  | mat("sw_surface", color=(0.22, 0.24, 0.22), metallic=0.25, roughness=0.55)
+sw_led = cyl(3, 3, 3, axis=z)
+  | mat("sw_led", color=(0.12, 0.42, 0.18), emissive=(0.12, 0.42, 0.18), emissive_strength=2.5, roughness=0.08)
+smart_switch = sw_plate
+  | add(sw_surface, at=(0, 0, -9))
+  | add(sw_led, at=(0, 20, -9))

@@ -1,0 +1,13 @@
+# Automation — Sensor housing (presence/motion sensor)
+# 60 x 60 x 30 mm ceiling sensor with Fresnel lens face.
+units("mm")
+ss_case = box(60, 60, 30)
+  | bevel(all, 2, 2)
+  | mat("ss_case", color=(0.80, 0.78, 0.74), metallic=0.05, roughness=0.5)
+ss_lens = cyl(40, 10, 22, axis=z)
+  | mat("ss_lens", color=(0.85, 0.92, 0.95), metallic=0.1, roughness=0.08)
+ss_led = cyl(4, 4, 4, axis=z)
+  | mat("ss_led", color=(0.12, 0.42, 0.18), emissive=(0.12, 0.42, 0.18), emissive_strength=3.0, roughness=0.1)
+sensor_housing = ss_case
+  | add(ss_lens, at=(0, 0, -25))
+  | add(ss_led, at=(0, -20, -25))

@@ -1,0 +1,13 @@
+# Fire safety — Emergency luminaire
+# 300 x 120 x 60 mm wall-mounted emergency light with battery pack.
+units("mm")
+el_case = box(300, 120, 60)
+  | bevel(all, 3, 2)
+  | mat("el_case", color=(0.78, 0.76, 0.72), metallic=0.1, roughness=0.55)
+el_lens = box(240, 80, 10)
+  | mat("el_lens", color=(0.92, 0.90, 0.85), metallic=0.05, roughness=0.08)
+el_battery = box(160, 60, 40)
+  | mat("el_battery", color=(0.55, 0.52, 0.48), metallic=0.3, roughness=0.5)
+emergency_luminaire = el_case
+  | add(el_lens, at=(0, 0, -35))
+  | add(el_battery, at=(0, -40, -32))

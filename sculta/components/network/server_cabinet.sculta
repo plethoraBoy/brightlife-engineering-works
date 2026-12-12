@@ -1,0 +1,23 @@
+# Network — Server cabinet (42U rack)
+# 600 x 2010 x 1000 mm server rack with front/rear doors, side panels
+# and mounting rails. Watertight manifold.
+units("mm")
+sc_frame = box(600, 2010, 1000)
+  | mat("sc_frame", color=(0.18, 0.19, 0.17), metallic=0.4, roughness=0.5)
+sc_front = box(600, 2010, 24)
+  | mat("sc_front", color=(0.15, 0.16, 0.14), metallic=0.35, roughness=0.55)
+sc_rear = box(600, 2010, 24)
+  | mat("sc_rear", color=(0.15, 0.16, 0.14), metallic=0.35, roughness=0.55)
+sc_side_l = box(1000, 2010, 24)
+  | mat("sc_side_l", color=(0.15, 0.16, 0.14), metallic=0.35, roughness=0.55)
+sc_side_r = box(1000, 2010, 24)
+  | mat("sc_side_r", color=(0.15, 0.16, 0.14), metallic=0.35, roughness=0.55)
+sc_rail = box(20, 2010, 40)
+  | mat("sc_rail", color=(0.30, 0.32, 0.29), metallic=0.75, roughness=0.3)
+server_cabinet = sc_frame
+  | add(sc_front, at=(0, 0, -512))
+  | add(sc_rear, at=(0, 0, 512))
+  | add(sc_side_l, at=(-500, 0, 0))
+  | add(sc_side_r, at=(500, 0, 0))
+  | add(sc_rail, at=(-270, 0, 0))
+  | add(sc_rail, at=(270, 0, 0))

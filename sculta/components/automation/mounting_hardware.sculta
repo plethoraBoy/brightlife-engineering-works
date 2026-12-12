@@ -1,0 +1,10 @@
+# Automation — Mounting hardware (DIN rail clip)
+# 18 x 35 x 15 mm DIN-rail mounting clip with spring tab.
+units("mm")
+dc_clip = box(18, 35, 15)
+  | bevel(all, 1, 2)
+  | mat("dc_clip", color=(0.82, 0.80, 0.76), metallic=0.75, roughness=0.3)
+dc_tab = box(6, 8, 12)
+  | mat("dc_tab", color=(0.78, 0.76, 0.72), metallic=0.7, roughness=0.35)
+mounting_hardware = dc_clip
+  | add(dc_tab, at=(0, 12, 0))

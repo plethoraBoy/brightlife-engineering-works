@@ -1,0 +1,15 @@
+# Security — Camera mounting bracket
+# 120 x 80 x 40 mm galvanised bracket with tilt joint and mounting holes.
+units("mm")
+cb_body = box(120, 80, 40)
+  | bevel(all, 3, 2)
+  | mat("cb_body", color=(0.82, 0.80, 0.76), metallic=0.75, roughness=0.3)
+cb_joint = cyl(14, 16, 20, axis=z)
+  | mat("cb_joint", color=(0.55, 0.52, 0.48), metallic=0.85, roughness=0.25)
+cb_hole = cyl(5, 44, 12, axis=z)
+camera_bracket = cb_body
+  | add(cb_joint, at=(0, 0, -30))
+  | cut(cb_hole, at=(-40, 30, 0))
+  | cut(cb_hole, at=(40, 30, 0))
+  | cut(cb_hole, at=(-40, -30, 0))
+  | cut(cb_hole, at=(40, -30, 0))

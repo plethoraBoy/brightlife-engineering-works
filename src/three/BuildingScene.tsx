@@ -451,12 +451,12 @@ export function BuildingScene({
           }}
           position={[0, i * FLOOR_HEIGHT, 0]}
         >
-          <ElectricalFloor index={i} active={effectiveActive} />
-          <SecurityFloor index={i} active={effectiveActive} />
-          <NetworkFloor index={i} active={effectiveActive} />
-          <FireFloor index={i} active={effectiveActive} />
-          <AutomationFloor index={i} active={effectiveActive} />
-          <MepFloor active={effectiveActive} />
+          <ElectricalFloor index={i} active={effectiveActive} quality={quality} />
+          <SecurityFloor index={i} active={effectiveActive} quality={quality} />
+          <NetworkFloor index={i} active={effectiveActive} quality={quality} />
+          <FireFloor index={i} active={effectiveActive} quality={quality} />
+          <AutomationFloor index={i} active={effectiveActive} quality={quality} />
+          <MepFloor active={effectiveActive} quality={quality} />
           {focusedFloor === i && <FloorFrame />}
         </group>
       ))}

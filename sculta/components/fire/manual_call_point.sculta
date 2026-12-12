@@ -1,0 +1,13 @@
+# Fire safety — Manual call point (break glass)
+# 90 x 120 x 25 mm wall-mounted call point with glass front and push button.
+units("mm")
+mcp_case = box(90, 120, 25)
+  | bevel(all, 2, 2)
+  | mat("mcp_case", color=(0.92, 0.08, 0.06), metallic=0.05, roughness=0.5)
+mcp_glass = box(70, 90, 8)
+  | mat("mcp_glass", color=(0.85, 0.92, 0.95), metallic=0.1, roughness=0.08)
+mcp_button = box(40, 30, 6)
+  | mat("mcp_button", color=(0.92, 0.08, 0.06), metallic=0.05, roughness=0.55)
+manual_call_point = mcp_case
+  | add(mcp_glass, at=(0, 0, -16.5))
+  | add(mcp_button, at=(0, -30, -16.5))

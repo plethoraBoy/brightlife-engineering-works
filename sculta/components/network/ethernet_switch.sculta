@@ -1,0 +1,15 @@
+# Network — Ethernet switch (24-port, 1U)
+# 440 x 44 x 280 mm 1U switch with 24 RJ45 ports and dual SFP uplinks.
+units("mm")
+sw_chassis = box(440, 44, 280)
+  | bevel(all, 2, 2)
+  | mat("sw_chassis", color=(0.28, 0.30, 0.28), metallic=0.35, roughness=0.55)
+sw_port = cyl(6, 14, 16, axis=z)
+  | mat("sw_port", color=(0.55, 0.52, 0.48), metallic=0.85, roughness=0.25)
+sw_uplink = box(14, 14, 30)
+  | mat("sw_uplink", color=(0.55, 0.52, 0.48), metallic=0.85, roughness=0.25)
+sw_led = cyl(2, 2, 2, axis=z)
+  | mat("sw_led", color=(0.12, 0.42, 0.18), emissive=(0.12, 0.42, 0.18), emissive_strength=2.0, roughness=0.1)
+ethernet_switch = sw_chassis
+  | add(sw_uplink, at=(-180, 0, -130))
+  | add(sw_uplink, at=(180, 0, -130))

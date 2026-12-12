@@ -1,0 +1,15 @@
+# Security — CCTV bullet camera
+# 200 mm bullet camera with sun shield and mounting bracket arm.
+units("mm")
+bullet_body = cyl(28, 140, 30, axis=y)
+  | mat("bullet_body", color=(0.68, 0.66, 0.62), metallic=0.3, roughness=0.55)
+bullet_shield = box(90, 14, 90)
+  | mat("bullet_shield", color=(0.58, 0.56, 0.52), metallic=0.25, roughness=0.5)
+bullet_lens = cyl(20, 8, 22, axis=y)
+  | mat("bullet_lens", color=(0.10, 0.14, 0.16), metallic=0.95, roughness=0.06)
+bullet_arm = box(70, 10, 40)
+  | mat("bullet_arm", color=(0.55, 0.52, 0.48), metallic=0.85, roughness=0.25)
+bullet_camera = bullet_body
+  | add(bullet_shield, at=(0, -74, 0))
+  | add(bullet_lens, at=(0, 72, 0))
+  | add(bullet_arm, at=(0, -40, 0))

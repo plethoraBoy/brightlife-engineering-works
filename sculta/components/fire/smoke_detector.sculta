@@ -1,0 +1,12 @@
+# Fire safety — Smoke detector
+# 100 mm diameter ceiling smoke detector with sensing chamber and base.
+units("mm")
+sd_base = cyl(100, 32, 52, axis=z)
+  | mat("sd_base", color=(0.80, 0.78, 0.74), metallic=0.05, roughness=0.5)
+sd_chamber = cyl(60, 18, 30, axis=z)
+  | mat("sd_chamber", color=(0.22, 0.24, 0.22), metallic=0.1, roughness=0.85)
+sd_led = cyl(5, 4, 4, axis=z)
+  | mat("sd_led", color=(0.42, 0.12, 0.12), emissive=(0.42, 0.12, 0.12), emissive_strength=3.0, roughness=0.08)
+smoke_detector = sd_base
+  | add(sd_chamber, at=(0, 0, 26))
+  | add(sd_led, at=(0, 20, 34))

@@ -37,3 +37,10 @@ blender/__pycache__/
 blender/source.blend
 
 assets/baked/diffuse_*.png
+
+# Temp / migration artifacts (not part of the project)
+.tmp-names.mjs
+.tmp-tris.mjs
+.yarn/
+.yarnrc.yml
+package-lock.json

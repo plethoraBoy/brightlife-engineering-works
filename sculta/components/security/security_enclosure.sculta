@@ -1,0 +1,11 @@
+# Security — Security enclosure (small)
+# 300 x 250 x 150 mm IP-rated enclosure with gasketed lid.
+units("mm")
+se_case = box(300, 250, 150)
+  | bevel(all, 3, 2)
+  | mat("se_case", color=(0.80, 0.78, 0.74), metallic=0.08, roughness=0.5)
+se_lid = box(310, 260, 14)
+  | bevel(all, 2, 2)
+  | mat("se_lid", color=(0.74, 0.72, 0.68), metallic=0.1, roughness=0.52)
+security_enclosure = se_case
+  | add(se_lid, at=(0, 0, -82))

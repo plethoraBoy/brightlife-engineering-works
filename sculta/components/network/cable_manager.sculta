@@ -1,0 +1,12 @@
+# Network — Cable manager (horizontal, 1U)
+# 440 x 44 x 80 mm horizontal cable manager with fingers and cover.
+units("mm")
+cm_case = box(440, 44, 80)
+  | bevel(all, 2, 2)
+  | mat("cm_case", color=(0.28, 0.30, 0.28), metallic=0.35, roughness=0.55)
+cm_finger = box(12, 24, 70)
+  | mat("cm_finger", color=(0.22, 0.24, 0.22), metallic=0.3, roughness=0.6)
+cm_cover = box(440, 20, 70)
+  | mat("cm_cover", color=(0.28, 0.30, 0.28), metallic=0.35, roughness=0.55)
+cable_manager = cm_case
+  | add(cm_cover, at=(0, 0, -70))

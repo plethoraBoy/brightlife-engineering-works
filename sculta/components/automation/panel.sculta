@@ -1,0 +1,18 @@
+# Automation — Automation panel (enclosure with controller)
+# 300 x 400 x 120 mm wall-mounted panel with door and terminal strip.
+units("mm")
+ap_case = box(300, 400, 120)
+  | bevel(all, 4, 2)
+  | mat("ap_case", color=(0.78, 0.76, 0.72), metallic=0.1, roughness=0.55)
+ap_door = box(280, 380, 18)
+  | bevel(all, 3, 2)
+  | mat("ap_door", color=(0.72, 0.70, 0.66), metallic=0.15, roughness=0.45)
+ap_terminal = box(6, 4, 20)
+  | mat("ap_terminal", color=(0.85, 0.80, 0.68), metallic=0.95, roughness=0.2)
+ap_led = cyl(4, 4, 4, axis=z)
+  | mat("ap_led", color=(0.12, 0.42, 0.18), emissive=(0.12, 0.42, 0.18), emissive_strength=2.5, roughness=0.1)
+automation_panel = ap_case
+  | add(ap_door, at=(0, 0, -69))
+  | add(ap_terminal, at=(-120, 160, -67))
+  | add(ap_terminal, at=(120, 160, -67))
+  | add(ap_led, at=(100, -170, -67))

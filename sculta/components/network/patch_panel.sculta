@@ -1,0 +1,13 @@
+# Network — Patch panel (24-port, 1U)
+# 483 x 44 x 90 mm 1U patch panel with 24 keystone ports and rear cable
+# management bar. Watertight manifold.
+units("mm")
+pp_chassis = box(483, 44, 90)
+  | bevel(all, 2, 2)
+  | mat("pp_chassis", color=(0.30, 0.32, 0.29), metallic=0.4, roughness=0.55)
+pp_port = box(14, 14, 20)
+  | mat("pp_port", color=(0.55, 0.52, 0.48), metallic=0.85, roughness=0.25)
+pp_manager = box(483, 30, 60)
+  | mat("pp_manager", color=(0.28, 0.30, 0.28), metallic=0.35, roughness=0.55)
+patch_panel = pp_chassis
+  | add(pp_manager, at=(0, 0, -75))

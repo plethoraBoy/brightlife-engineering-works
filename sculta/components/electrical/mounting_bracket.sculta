@@ -1,0 +1,12 @@
+# Electrical — Mounting bracket (L-bracket)
+# 50 x 50 x 25 mm galvanised steel L-bracket with four mounting holes.
+units("mm")
+mb_body = box(50, 50, 25)
+  | bevel(all, 2, 2)
+  | mat("mb_body", color=(0.82, 0.80, 0.76), metallic=0.75, roughness=0.3)
+mb_hole = cyl(5, 28, 12, axis=z)
+mounting_bracket = mb_body
+  | cut(mb_hole, at=(-15, 15, 0))
+  | cut(mb_hole, at=(15, 15, 0))
+  | cut(mb_hole, at=(-15, -15, 0))
+  | cut(mb_hole, at=(15, -15, 0))

@@ -1,0 +1,9 @@
+# MEP — HVAC duct (rectangular straight run)
+# 400 x 200 x 1000 mm rectangular duct section with flange edges.
+units("mm")
+du_body = box(400, 200, 1000)
+  | mat("du_body", color=(0.85, 0.82, 0.78), metallic=0.75, roughness=0.3)
+du_flange = box(400, 200, 12)
+  | mat("du_flange", color=(0.78, 0.76, 0.72), metallic=0.85, roughness=0.25)
+hvac_duct = du_body
+  | add(du_flange, at=(0, 0, -506))

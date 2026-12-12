@@ -1,0 +1,13 @@
+# Network — Network rack (open frame, 42U)
+# 600 x 2010 x 600 mm open equipment rack with mounting rails only.
+units("mm")
+nr_frame = box(600, 2010, 600)
+  | mat("nr_frame", color=(0.18, 0.19, 0.17), metallic=0.4, roughness=0.5)
+nr_rail = box(20, 2010, 40)
+  | mat("nr_rail", color=(0.30, 0.32, 0.29), metallic=0.75, roughness=0.3)
+nr_shelf = box(500, 24, 400)
+  | mat("nr_shelf", color=(0.25, 0.27, 0.24), metallic=0.4, roughness=0.5)
+network_rack = nr_frame
+  | add(nr_rail, at=(-270, 0, 0))
+  | add(nr_rail, at=(270, 0, 0))
+  | add(nr_shelf, at=(0, -950, 0))

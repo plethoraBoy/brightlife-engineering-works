@@ -1,0 +1,10 @@
+# MEP — Pipe bend (90° elbow)
+# 50 mm diameter pipe 90-degree elbow with couplings.
+units("mm")
+pb_pipe = box(120, 120, 30)
+  | mat("pb_pipe", color=(0.85, 0.80, 0.68), metallic=0.85, roughness=0.25)
+pb_coupling = cyl(14, 46, 38, axis=y)
+  | mat("pb_coupling", color=(0.85, 0.80, 0.68), metallic=0.85, roughness=0.25)
+pipe_bend = pb_pipe
+  | add(pb_coupling, at=(-40, 0, 0))
+  | add(pb_coupling, at=(40, 0, 0))

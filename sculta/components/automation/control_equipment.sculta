@@ -1,0 +1,14 @@
+# Automation — Control equipment (relay module)
+# 70 x 90 x 35 mm DIN-rail relay module with terminals and indicator.
+units("mm")
+ce_case = box(70, 90, 35)
+  | bevel(all, 2, 2)
+  | mat("ce_case", color=(0.28, 0.30, 0.28), metallic=0.35, roughness=0.55)
+ce_terminal = box(6, 4, 16)
+  | mat("ce_terminal", color=(0.85, 0.80, 0.68), metallic=0.95, roughness=0.2)
+ce_led = cyl(4, 4, 4, axis=z)
+  | mat("ce_led", color=(0.12, 0.42, 0.18), emissive=(0.12, 0.42, 0.18), emissive_strength=2.5, roughness=0.1)
+control_equipment = ce_case
+  | add(ce_terminal, at=(-25, 35, -20))
+  | add(ce_terminal, at=(25, 35, -20))
+  | add(ce_led, at=(0, -38, -20))
