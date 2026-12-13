@@ -43,8 +43,27 @@ def assemble_scene(blend_path: Path | None = None) -> dict[str, int]:
     if blend_path is not None and blend_path.exists():
         with bpy.data.libraries.load(str(blend_path), link=False) as (data_from, data_to):
             data_to.objects = data_from.objects
+            data_to.collections = data_from.collections
+        # Link loaded collections first so object membership (e.g. Trees)
+        # is preserved for render-time collection hiding. The blend's master
+        # collection (holding most objects) is skipped: linking it too would
+        # keep objects visible even when their own collection is hidden.
+        loaded = [c for c in data_to.collections if c is not None]
+        loaded_objects = [o for o in data_to.objects if o is not None]
+        master = None
+        if loaded and loaded_objects:
+            candidate = max(loaded, key=lambda c: len(c.objects))
+            if len(candidate.objects) > 0.5 * len(loaded_objects):
+                master = candidate
+        linked_names: set[str] = set()
+        for coll in loaded:
+            if coll is master:
+                continue
+            if coll not in list(bpy.context.scene.collection.children):
+                bpy.context.scene.collection.children.link(coll)
+            linked_names.update(o.name for o in coll.objects)
         for obj in data_to.objects:
-            if obj is not None:
+            if obj is not None and obj.name not in linked_names:
                 bpy.context.scene.collection.objects.link(obj)
 
     # Refresh collection membership counts after linking library objects.

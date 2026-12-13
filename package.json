@@ -26,6 +26,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@next/bundle-analyzer": "^16.5.1",
     "@types/node": "^22.14.1",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",

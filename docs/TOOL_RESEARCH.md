@@ -93,9 +93,13 @@ diagrams if the design direction changes.
 - KTX-Software (`toktx`, `ktx`): KTX2 encode/extract/check.
 - Playwright 1.66.0 + axe-core 4.14: repeatable web QA incl. accessibility.
 - GitHub Actions `quality.yml`: lint/build, Playwright QA, GLB validation.
-- Not adopted: Lighthouse CI / Sentry / bundle-analyzer / r3f-perf as runtime
-  dependencies — Lighthouse is run ad hoc (scores recorded in
-  `docs/PERFORMANCE.md`); Sentry needs an account/DSN (external limitation);
-  bundle size is tracked via build output + `docs/PERFORMANCE.md`; frame-time
-  probe (`BuildingScene` → `document.body.dataset`) already provides the
-  diagnostics r3f-perf would add.
+- Lighthouse is run ad hoc locally (scores in `docs/PERFORMANCE.md`) and as a
+  CI job (`.github/workflows/quality.yml`, lenient floors: a11y/seo/BP high,
+  performance ≥40 under lab throttling).
+- Bundle analysis: `@next/bundle-analyzer` wired env-gated in
+  `next.config.ts`; verified with `ANALYZE=true npm run build -- --webpack`
+  (reports in `.next/analyze/`). The default Turbopack build ignores the
+  webpack analyzer plugin, so the flag is required.
+- Not adopted: Sentry (needs account/DSN — external limitation) and r3f-perf
+  (frame-time probe in `BuildingScene` → `document.body.dataset` already
+  provides the diagnostics).

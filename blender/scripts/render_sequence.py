@@ -35,14 +35,37 @@ def render_scroll_story(hdri: Path | None = None) -> dict[str, str]:
 
 
 def render_system_stills(hdri: Path | None = None) -> dict[str, str]:
-    """Render one still per engineering system at its inspection camera."""
+    """Render one still per engineering system at its inspection camera.
+
+    Trees are hidden for these documentation renders: several web camera
+    rays pass through canopies, which would block the installation view.
+    """
+    import bpy
+
     RENDERS_DIR.mkdir(parents=True, exist_ok=True)
     systems = ("electrical", "security", "network", "fire", "automation", "mep")
     out: dict[str, str] = {}
-    for sys_id in systems:
-        setup_system_camera(sys_id)
-        p = RENDERS_DIR / f"system_{sys_id}.png"
-        out[sys_id] = render_still(p, camera=f"{sys_id}Camera", samples=96, hdri=hdri)
+    trees = bpy.data.collections.get("Trees")
+    if trees is not None:
+        trees.hide_render = True
+    # Library-loaded blend objects may not retain collection membership,
+    # so also hide tree parts by name and restore them afterwards.
+    hidden: list[bpy.types.Object] = []
+    for obj in bpy.data.objects:
+        low = obj.name.lower()
+        if low.startswith(("canopy", "leafcard", "trunk", "branch")):
+            hidden.append(obj)
+            obj.hide_render = True
+    try:
+        for sys_id in systems:
+            setup_system_camera(sys_id)
+            p = RENDERS_DIR / f"system_{sys_id}.png"
+            out[sys_id] = render_still(p, camera=f"{sys_id}Camera", samples=96, hdri=hdri)
+    finally:
+        if trees is not None:
+            trees.hide_render = False
+        for obj in hidden:
+            obj.hide_render = False
     return out
 
 
