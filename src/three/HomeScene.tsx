@@ -454,7 +454,7 @@ function Exposure({ evening }: { evening: boolean }) {
   useEffect(() => {
     // Intentional: exposure is a renderer-level setting, not React state.
     // eslint-disable-next-line react-hooks/immutability
-    gl.toneMappingExposure = evening ? 1.0 : 1.14;
+    gl.toneMappingExposure = evening ? 1.0 : 1.05;
   }, [gl, evening]);
   return null;
 }
@@ -513,6 +513,14 @@ function Scene({
       )}
       <Exposure evening={evening} />
 
+      {/* Far ground so the HDRI lower hemisphere does not read as a black void. */}
+      {mode !== "underground" && mode !== "xray" && mode !== "exploded" && !exploded && (
+        <mesh position={[0, -0.08, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <circleGeometry args={[260, 64]} />
+          <meshStandardMaterial color={evening ? "#6f6e66" : "#b8b1a2"} roughness={1} />
+        </mesh>
+      )}
+
       {/* HDRI environment is applied by BuildingScene (PMREM from CC0 puresky). */}
       {/* No procedural fallback: poster (in HomeExperience) shows if GLB fails. */}
       <GlbBoundary fallback={null}>
@@ -533,7 +541,7 @@ function Scene({
       </GlbBoundary>
       <ContactShadows
         position={[0, 0.03, 1.2]}
-        opacity={evening ? 0.4 : 0.25}
+        opacity={evening ? 0.35 : 0.18}
         scale={46}
         blur={3.2}
         far={7}
@@ -543,7 +551,7 @@ function Scene({
 
       {tier < 3 && quality === "high" && (
         <EffectComposer multisampling={0}>
-          <N8AO aoRadius={1.1} aoSamples={12} denoiseSamples={4} denoiseRadius={10} intensity={0.85} distanceFalloff={1.2} />
+          <N8AO aoRadius={1.1} aoSamples={12} denoiseSamples={4} denoiseRadius={10} intensity={0.55} distanceFalloff={1.2} />
           <Bloom intensity={0.14} luminanceThreshold={0.95} luminanceSmoothing={0.25} mipmapBlur />
           <SMAA />
         </EffectComposer>

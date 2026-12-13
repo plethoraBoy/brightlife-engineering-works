@@ -625,6 +625,12 @@
     padding-bottom: 12.5rem;
   }
 
+  .hero::before {
+    background:
+      linear-gradient(180deg, rgba(242, 239, 232, 0.97) 0%, rgba(242, 239, 232, 0.9) 44%, rgba(242, 239, 232, 0.42) 68%, rgba(242, 239, 232, 0.94) 100%),
+      linear-gradient(0deg, rgba(242, 239, 232, 0.9) 0%, rgba(242, 239, 232, 0) 30%);
+  }
+
   .hero__grid {
     padding-top: 6rem;
   }
@@ -794,6 +800,14 @@
   .hero__readout {
     width: 100%;
     min-height: 0;
+  }
+
+  .hero__readout:has(> .hero__readout-copy--idle) {
+    display: none;
+  }
+
+  .hero__meta-line {
+    display: none;
   }
 
   .hero__readout-title {

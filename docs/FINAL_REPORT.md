@@ -22,7 +22,7 @@ Measured numbers live in `docs/PERFORMANCE.md`. Decisions D1-D15 in
 | 0 Stack + machine audit | DONE | Next.js 16.5, R3F/three/gsap installed; RTX 3070 Ti 8 GB; Blender 4.5 + 5.1; Sculta 0.4.6 (npx) |
 | 1 High-polygon source | PARTIAL | 1,488,196 tris vs 2-4 M budget. Detail pass applied. Building-only ~748k tris. |
 | 2 Baking | DONE (normal bake skipped) | GPU bakes: AO 380 s, lightmap 796 s, diffuse 140 s, 0 failures. Normal bake BLOCKED (no high/low pair). |
-| 3 LOD GLBs | DONE | LOD0 601,534 tris / 5.01 MB; LOD1 150,037 / 2.7 MB; LOD2 39,990 / 1.6 MB (Draco+KTX2). |
+| 3 LOD GLBs | DONE (regenerated) | LOD0 748,912 tris / 8.61 MB; LOD1 149,729 / 3.59 MB; LOD2 50,824 / 1.35 MB (Draco+KTX2, photographic maps). Legacy baked LODs had near-black diffuse atlases from a shared-atlas bake; see `blender/bake_maps.py`. |
 | 4 BuildingScene | DONE | Tiered GLB loading, HDRI PMREM, PBR conversion, instanced trees, frame probe, disposal. |
 | 5 Adaptive quality | DONE | Pixel ratio/shadows/post/LOD step-down; 6s warm-up guard; 20ms down / 12ms up. |
 | 6 Hero integration | DONE | Building fills hero right-of-text; phone starts at LOD2. |
@@ -49,8 +49,8 @@ Measured numbers live in `docs/PERFORMANCE.md`. Decisions D1-D15 in
 
 ## Measured result
 
-1440 x 900: tier 0 held, 14.0 ms average frame (~71 fps), ~8.7 MB total transfer.
-390 x 844: tier 4, 9.7 ms. Full table in `docs/PERFORMANCE.md`.
+1440 x 900 production QA: tier 0 held at the 60 fps vsync cap (16.7 ms probe), first 3D frame ~5.2 s.
+390 x 844: tier 5, vsync cap, first frame ~4.3 s. Full table in `docs/PERFORMANCE.md`.
 
 ## Is it photorealistic?
 
@@ -62,7 +62,7 @@ project.
 
 ## Ranked weaknesses
 
-1. ~4 s to first 3D frame (4.5 MB LOD0 GLB).
+1. ~5.2 s to first 3D frame in production QA (8.61 MB LOD0 GLB; poster shows meanwhile).
 2. Real phone performance unverified (desktop GPU at phone viewport).
 3. Source detail below 2-4 M triangle budget (Step 1 PARTIAL); no baked normal maps.
 4. Trees are leaf cards (flat up close).

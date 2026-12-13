@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const baseUrl = (process.env.QA_BASE_URL ?? "http://127.0.0.1:5173").replace(/\/$/, "");
+const baseUrl = (process.env.QA_BASE_URL ?? "http://localhost:5173").replace(/\/$/, "");
 const screenshotDir = process.env.QA_SCREENSHOT_DIR
   ? path.resolve(process.env.QA_SCREENSHOT_DIR)
   : path.join(root, "docs", "screenshots");

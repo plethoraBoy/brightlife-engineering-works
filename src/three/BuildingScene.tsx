@@ -122,11 +122,11 @@ export function BuildingScene({
     // Intentional: environment is scene-level state, not React state.
     // eslint-disable-next-line react-hooks/immutability
     scene3d.environment = rt.texture;
-    scene3d.environmentIntensity = 1.2;
+    scene3d.environmentIntensity = 1.05;
     // Real photographic sky instead of a flat cream void.
     scene3d.background = hdrTex;
     scene3d.backgroundBlurriness = 0.85;
-    scene3d.backgroundIntensity = 0.85;
+    scene3d.backgroundIntensity = 0.75;
     return () => {
       if (scene3d.environment === rt.texture) scene3d.environment = null;
       if (scene3d.background === hdrTex) scene3d.background = null;
@@ -149,25 +149,14 @@ export function BuildingScene({
     const allMats = new Set<THREE.MeshStandardMaterial>();
     const cloneCache = new Map<THREE.Material, THREE.Material>();
     const maxAniso = gl.capabilities.getMaxAnisotropy();
-    const BRIGHT = /(PlasterExt|GreyPlaster|PlasterInt|Concrete|ConcreteFloor|FarField|Asphalt|PaintWhite|nb\dMat)/;
 
     /* Sharpen every texture at grazing angles; give glazing real specular. */
     const finishMat = (mat: THREE.MeshStandardMaterial) => {
       Object.values(mat).forEach((v) => {
         if (v instanceof THREE.Texture) v.anisotropy = maxAniso;
       });
-      // Baked diffuse has AO multiplied in, so shadows are crushed while
-      // highlights are already near white. Lift the gamma instead of
-      // multiplying (which clips highlights) and let the fill lights work.
-      if (BRIGHT.test(mat.name)) {
-        mat.color.multiplyScalar(1.12);
-        mat.onBeforeCompile = (shader) => {
-          shader.fragmentShader = shader.fragmentShader.replace(
-            "#include <map_fragment>",
-            "#include <map_fragment>\n diffuseColor.rgb = pow(diffuseColor.rgb, vec3(0.62));",
-          );
-        };
-      }
+      // Photographic diffuse maps are used as authored. (The legacy baked
+      // atlases were near-black; see blender/bake_maps.py.)
       if (GLASS_MATS.has(mat.name)) {
         mat.envMapIntensity = 1.8;
         const phys = mat as THREE.MeshPhysicalMaterial;

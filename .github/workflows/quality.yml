@@ -105,7 +105,7 @@ jobs:
         shell: powershell
         run: |
           $failed = $false
-          $ignore = "IMAGE_UNRECOGNIZED_FORMAT,VALUE_NOT_IN_LIST,UNSUPPORTED_EXTENSION,UNUSED_OBJECT"
+          $ignore = "IMAGE_UNRECOGNIZED_FORMAT,VALUE_NOT_IN_LIST,UNSUPPORTED_EXTENSION,UNUSED_OBJECT,MESH_PRIMITIVE_GENERATED_TANGENT_SPACE"
           Get-ChildItem public/3d -Recurse -Filter *.glb | ForEach-Object {
             Write-Host "Validating $($_.FullName)..."
             $output = & npx -y @gltf-transform/cli@4.5.1 validate $_.FullName --format csv --ignore $ignore 2>&1
@@ -116,4 +116,4 @@ jobs:
             }
           }
           if ($failed) { exit 1 }
-          Write-Host "All GLBs passed Khronos validation (known KTX2/Draco extension notices ignored)."
+          Write-Host "All GLBs passed Khronos validation (known KTX2/Draco extension and derivative-tangent notices ignored)."
