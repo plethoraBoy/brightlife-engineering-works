@@ -31,10 +31,26 @@ def configure_cycles(samples: int = RENDER_SAMPLES, denoise: bool = True) -> Non
     cycles.samples = samples
     cycles.use_denoising = denoise
     cycles.denoiser = "OPENIMAGEDENOISE" if hasattr(cycles, "denoiser") else "OPENIMAGEDENOISE"
-    # Use GPU if available.
-    prefs = bpy.context.preferences.addons.get("cycles")
-    if prefs is not None and hasattr(prefs, "compute_device_type"):
-        prefs.compute_device_type = "OPTIX"  # RTX 3070 Ti
+    # Use GPU if available: select a backend, refresh devices, enable non-CPU
+    # devices and switch the scene to GPU. Falls back to CPU silently.
+    addon = bpy.context.preferences.addons.get("cycles")
+    if addon is not None:
+        prefs = addon.preferences
+        for backend in ("OPTIX", "CUDA", "HIP", "METAL"):
+            try:
+                prefs.compute_device_type = backend
+                break
+            except Exception:  # noqa: BLE001 - backend unavailable on this build/OS
+                continue
+        if hasattr(prefs, "refresh_devices"):
+            prefs.refresh_devices()
+        enabled_gpu = False
+        for device in getattr(prefs, "devices", []):
+            if device.type != "CPU":
+                device.use = True
+                enabled_gpu = True
+        if enabled_gpu:
+            cycles.device = "GPU"
 
 
 def _apply_hdri(path: Path | None) -> None:

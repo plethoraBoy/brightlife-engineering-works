@@ -168,6 +168,31 @@ try {
     await runAxe(routePage.page, route);
     await context.close();
   }
+
+  // Contact form: validation messages, then successful mailto handoff state.
+  const contactContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const contactPage = await collectPage(contactContext, "/contact form");
+  await contactPage.page.goto(`${baseUrl}/contact`, { waitUntil: "domcontentloaded", timeout: 60_000 });
+  await contactPage.page.waitForTimeout(1_500);
+  await contactPage.page.locator(".contact-submit").click();
+  await contactPage.page.waitForTimeout(800);
+  const nameError = await contactPage.page.locator("#contact-name-error").innerText().catch(() => "");
+  const validationShown = nameError.includes("Please enter your name");
+  await contactPage.page.fill("#contact-name", "QA Tester");
+  await contactPage.page.fill("#contact-phone", "+91 90000 00000");
+  await contactPage.page.fill("#contact-email", "qa@example.com");
+  await contactPage.page.selectOption("#contact-project-type", { index: 1 });
+  await contactPage.page.selectOption("#contact-service", { index: 1 });
+  await contactPage.page.fill("#contact-location", "Kolathur");
+  await contactPage.page.fill("#contact-message", "QA verification of the contact form handoff.");
+  await contactPage.page.locator(".contact-submit").click();
+  await contactPage.page.waitForTimeout(1_500);
+  const submittedShown = await contactPage.page.locator(".contact-status").isVisible().catch(() => false);
+  results.contactForm = { validationShown, submittedShown };
+  if (!validationShown) failures.push(["/contact form", "empty submit did not show name validation"]);
+  if (!submittedShown) failures.push(["/contact form", "valid submit did not show submitted status"]);
+  if (contactPage.errors.length) failures.push(["/contact form", ...contactPage.errors]);
+  await contactContext.close();
 } finally {
   await browser.close();
 }
