@@ -80,6 +80,64 @@ try {
   }
   if (desktopPage.errors.length) failures.push(["desktop", ...desktopPage.errors]);
   await runAxe(desktopPage.page, "desktop /");
+
+  // Functional control checks: every visible hero control must do something observable.
+  const interactions = {};
+  try {
+    const page = desktopPage.page;
+    const systemTitles = {
+      Electrical: "Electrical",
+      Security: "Security & Surveillance",
+      Network: "Network Infrastructure",
+      Automation: "Smart Automation",
+      MEP: "MEP Engineering",
+    };
+    let systemsOk = 0;
+    for (const [buttonText, expectedTitle] of Object.entries(systemTitles)) {
+      await page.locator(".hero__system", { hasText: buttonText }).first().click();
+      await page.waitForTimeout(1500);
+      const title = await page.locator(".hero__readout-title").innerText();
+      if (title.trim() === expectedTitle) systemsOk += 1;
+      else failures.push(["desktop", `system ${buttonText}: expected readout "${expectedTitle}", got "${title.trim()}"`]);
+    }
+    interactions.systemsSelected = `${systemsOk}/${Object.keys(systemTitles).length}`;
+
+    await page.locator(".hero__system", { hasText: "Fire" }).first().click();
+    await page.waitForTimeout(1500);
+    const fireTitle = await page.locator(".hero__readout-title").innerText();
+    interactions.fireSelected = fireTitle.trim() === "Fire & Safety";
+
+    await page.locator(".hero__level", { hasText: "02" }).click();
+    await page.waitForTimeout(1200);
+    interactions.floor02Pressed =
+      (await page.locator(".hero__level", { hasText: "02" }).getAttribute("aria-pressed")) === "true";
+
+    await page.selectOption("#building-mode", "xray");
+    await page.waitForTimeout(1200);
+    interactions.modeXray = (await page.locator("#building-mode").inputValue()) === "xray";
+    await page.selectOption("#building-mode", "complete");
+    await page.waitForTimeout(800);
+
+    await page.locator(".hero__mode-row .hero__button", { hasText: "Evening" }).click();
+    await page.waitForTimeout(800);
+    interactions.eveningOn =
+      (await page.locator(".hero__mode-row .hero__button", { hasText: "Day" }).getAttribute("aria-pressed")) === "true";
+    await page.locator(".hero__mode-row .hero__button", { hasText: "Day" }).click();
+    await page.waitForTimeout(800);
+
+    await page.locator(".hero__buttons .hero__button", { hasText: "Reset view" }).click();
+    await page.waitForTimeout(1500);
+    const readoutAfterReset = await page.locator(".hero__readout").innerText();
+    interactions.resetToIdle = readoutAfterReset.toLowerCase().includes("interactive model");
+
+    results.interactions = interactions;
+    for (const [key, value] of Object.entries(interactions)) {
+      const ok = typeof value === "string" ? value.startsWith("5/5") || value === "6/6" : value === true;
+      if (!ok) failures.push(["desktop", `interaction ${key} failed: ${value}`]);
+    }
+  } catch (error) {
+    failures.push(["desktop", `interaction checks threw: ${String(error).slice(0, 240)}`]);
+  }
   await desktop.close();
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
