@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { connections, rooms, scenes, systems, tourSteps, type SystemId } from "@/lib/content";
+import { componentLibrary, connections, rooms, scenes, systems, tourSteps, type SystemId } from "@/lib/content";
 import type { BuildingMode } from "@/three/BuildingModel";
 import {
   detectQuality,
@@ -418,6 +418,28 @@ export default function HomeExperience() {
                     </p>
                   ) : null;
                 })()}
+                {(() => {
+                  const equipment = componentLibrary.filter(
+                    (item) => item.systemId === activeSystem.id,
+                  );
+                  return equipment.length ? (
+                    <details className="hero__equipment">
+                      <summary className="mono">
+                        Installed equipment ({equipment.length}) — illustrative
+                      </summary>
+                      <ul>
+                        {equipment.map((item) => (
+                          <li key={item.name}>
+                            <strong>{item.name}</strong>
+                            <span>
+                              {item.location} · {item.purpose}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  ) : null;
+                })()}
                 <Link className="link-arrow hero__readout-link" href={`/services#${activeSystem.id}`}>
                   Open the specimen <span aria-hidden="true">↗</span>
                 </Link>
@@ -465,6 +487,7 @@ export default function HomeExperience() {
               <select
                 id="building-mode"
                 className="hero__mode-select"
+                aria-label="Building view mode"
                 value={mode}
                 onChange={(event) => {
                   const next = event.target.value as BuildingMode;

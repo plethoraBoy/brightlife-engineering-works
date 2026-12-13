@@ -63,6 +63,7 @@ def run_blender_pipeline(
     """Run the Blender Python pipeline headlessly."""
     blender_bin = resolve_blender_bin()
     pipeline_script = PROJECT_ROOT / "blender" / "scripts" / "pipeline.py"
+    source_blend = PROJECT_ROOT / "blender" / "source.blend"
     args = [
         str(blender_bin),
         "-b",
@@ -75,6 +76,8 @@ def run_blender_pipeline(
         f"--render-stills={int(render_stills)}",
         f"--export-glb={int(export_glb)}",
     ]
+    if source_blend.is_file():
+        args.append(f"--blend={source_blend}")
     print(f"[pipeline] Blender: {blender_bin}")
     result = subprocess.run(args, cwd=str(PROJECT_ROOT))
     return result.returncode

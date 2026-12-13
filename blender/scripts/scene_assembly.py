@@ -47,6 +47,9 @@ def assemble_scene(blend_path: Path | None = None) -> dict[str, int]:
             if obj is not None:
                 bpy.context.scene.collection.objects.link(obj)
 
+    # Refresh collection membership counts after linking library objects.
+    bpy.context.view_layer.update()
+
     # Sculta components are imported by import_assets; here we just count
     # what's already in discipline collections.
     for discipline in bpy.data.collections:

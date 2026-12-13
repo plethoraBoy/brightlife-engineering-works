@@ -30,6 +30,7 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@types/three": "^0.187.0",
+    "axe-core": "^4.14.1",
     "eslint": "^9.21.0",
     "eslint-config-next": "^16.4.6",
     "playwright": "1.66.0",

@@ -57,6 +57,22 @@ The legacy WebP GLB on disk still contains the flawed baked atlases and is
 not wired into the loader; the poster image is the current visual fallback
 while/if the GLB fails.
 
+## Lighthouse (home, production, local Chrome, 2026-12-13)
+
+| Category | Score |
+| --- | --- |
+| Performance | 69 |
+| Accessibility | 100 |
+| Best practices | 100 |
+| SEO | 100 |
+
+LCP 0.9 s, CLS 0, Speed Index ~3.3 s. Performance is dragged by Total
+Blocking Time (~7.0 s) / Interactive (~14.4 s) under Lighthouse CPU
+throttling: the page eagerly initialises the Three.js scene, GLB decode
+and post-processing. This is a lab-throttled figure on this machine, not a
+field measurement. Axe-core in `npm run qa:web` reports zero violations
+(all routes) at desktop viewport.
+
 ## Honest limits
 
 - A browser cannot match offline CGI (path-traced stills). This is a

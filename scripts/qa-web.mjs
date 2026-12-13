@@ -1,4 +1,4 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,6 +25,30 @@ const browser = await chromium.launch(launchOptions);
 
 const failures = [];
 const results = {};
+const axeSource = await readFile(path.join(root, "node_modules", "axe-core", "axe.min.js"), "utf8");
+
+async function runAxe(page, label) {
+  await page.evaluate((source) => {
+    if (!window.axe) window.eval(source);
+  }, axeSource);
+  const violations = await page.evaluate(async () => {
+    const result = await window.axe.run(document, { resultTypes: ["violations"] });
+    return result.violations.map((violation) => ({
+      id: violation.id,
+      impact: violation.impact ?? "unknown",
+      help: violation.help,
+      nodes: violation.nodes?.length ?? 0,
+    }));
+  });
+  results.axe ??= {};
+  results.axe[label] = violations;
+  for (const violation of violations) {
+    if (violation.impact === "serious" || violation.impact === "critical") {
+      failures.push([label, `axe ${violation.impact}: ${violation.id} (${violation.nodes} node(s)) — ${violation.help}`]);
+    }
+  }
+  return violations;
+}
 
 async function collectPage(context, name) {
   const page = await context.newPage();
@@ -55,6 +79,7 @@ try {
     await stage.screenshot({ path: path.join(screenshotDir, "qa-hero-1440.png") });
   }
   if (desktopPage.errors.length) failures.push(["desktop", ...desktopPage.errors]);
+  await runAxe(desktopPage.page, "desktop /");
   await desktop.close();
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -82,6 +107,7 @@ try {
     results[route] = { status: response?.status() ?? null, title: await routePage.page.title() };
     if (!response?.ok()) failures.push([route, `unexpected status ${response?.status()}`]);
     if (routePage.errors.length) failures.push([route, ...routePage.errors]);
+    await runAxe(routePage.page, route);
     await context.close();
   }
 } finally {

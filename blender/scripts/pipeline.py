@@ -53,6 +53,7 @@ def run(
     bake_maps: bool = True,
     render_stills: bool = True,
     export_glb: bool = True,
+    blend_path: Path | None = None,
 ) -> dict:
     """Execute the full pipeline. Returns a structured status dict."""
     status: dict = {"steps": {}, "errors": [], "artifacts": []}
@@ -98,7 +99,7 @@ def run(
 
     # 5. Scene assembly + lighting + camera
     try:
-        scene_counts = scene_assembly.assemble_scene()
+        scene_counts = scene_assembly.assemble_scene(blend_path)
         status["steps"]["scene"] = scene_counts
         lighting.setup_day()
         camera.setup_hero_camera()
@@ -161,6 +162,7 @@ def main() -> None:
     bake_maps = True
     render_stills = True
     export_glb = True
+    blend_path = None
     for arg in argv:
         if arg.startswith("--sculta-export="):
             sculta_export = arg.split("=", 1)[1] not in ("0", "false", "False")
@@ -170,11 +172,14 @@ def main() -> None:
             render_stills = arg.split("=", 1)[1] not in ("0", "false", "False")
         elif arg.startswith("--export-glb="):
             export_glb = arg.split("=", 1)[1] not in ("0", "false", "False")
+        elif arg.startswith("--blend="):
+            blend_path = Path(arg.split("=", 1)[1])
     result = run(
         sculta_export=sculta_export,
         bake_maps=bake_maps,
         render_stills=render_stills,
         export_glb=export_glb,
+        blend_path=blend_path,
     )
     print(json.dumps(result, indent=2))
     sys.exit(0 if result["ok"] else 1)
