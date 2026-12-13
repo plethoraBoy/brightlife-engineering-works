@@ -1,8 +1,11 @@
 """Texture baking: Ambient Occlusion and lightmap via Cycles.
 
-Bakes per-material diffuse maps with AO multiplied in (matching the web
-GLTF workflow where glTF has no lightmap slot). Outputs are written to
-``assets/baked/`` and embedded into the GLB by the exporter.
+Each mesh is baked into its OWN image. Baking every mesh sequentially into
+one shared atlas overwrites itself (Smart UV islands overlap), which
+produced near-black diffuse maps in the legacy bake; that multiply step has
+been removed. Outputs are written per object to ``assets/baked/`` for
+inspection; the web scene derives shading from lights, the HDRI
+environment and screen-space AO instead of baked multiplies.
 
 Requires Blender built with Cycles. All paths are config-driven.
 """
@@ -17,7 +20,10 @@ __all__ = ["bake_ao", "bake_lightmap", "bake_all", "bake_status"]
 
 
 def _cycles_available() -> bool:
-    return "CYCLES" in {e.name for e in bpy.types.RenderEngine.__subclasses__()}
+    return any(
+        getattr(engine, "bl_idname", "") == "CYCLES"
+        for engine in bpy.types.RenderEngine.__subclasses__()
+    )
 
 
 def _setup_bake_engine() -> None:
@@ -33,73 +39,62 @@ def _new_image(name: str, width: int, height: int) -> bpy.types.Image:
     return bpy.data.images.new(name, width=width, height=height, alpha=False)
 
 
-def bake_ao(objects: list[bpy.types.Object] | None = None, width: int = 1024, height: int = 1024) -> str:
-    """Bake ambient occlusion for the given objects (or all meshes).
+def _safe_name(name: str) -> str:
+    return "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in name)
 
-    Returns the path to the written PNG.
-    """
+
+def _bake_per_object(
+    objects: list[bpy.types.Object], bake_type: str, prefix: str, width: int, height: int
+) -> str:
+    """Bake each mesh into its own image, restoring original materials."""
     _setup_bake_engine()
-    if objects is None:
-        objects = [o for o in bpy.data.objects if o.type == "MESH"]
-
-    img = _new_image("Bake_AO", width, height)
     ASSETS_BAKED.mkdir(parents=True, exist_ok=True)
-    out = ASSETS_BAKED / "ao.png"
-
-    # Assign an AO image node to each material so bake targets exist.
+    written = 0
     for obj in objects:
         if obj.type != "MESH":
             continue
-        for slot in obj.material_slots:
-            mat = slot.material
-            if mat is None or not mat.use_nodes:
-                continue
-            nt = mat.node_tree
-            ao = nt.nodes.new("ShaderNodeTexImage")
-            ao.name = "BakeAO"
-            ao.image = img
-            nt.links.new(ao.outputs["Color"], bsdf_input(nt, "Emission"))
+        img = _new_image(f"Bake_{prefix}_{_safe_name(obj.name)}", width, height)
+        bake_mat = bpy.data.materials.new(f"BakeTarget_{prefix}_{_safe_name(obj.name)}")
+        bake_mat.use_nodes = True
+        tex = bake_mat.node_tree.nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        bake_mat.node_tree.nodes.active = tex
 
-    bpy.context.view_layer.objects.active = objects[0] if objects else None
-    bpy.context.scene.cycles.bake_type = "AO"
-    bpy.context.scene.cycles.bake_margin = 16
-    bpy.ops.object.bake(type="AO")
-    img.save_render(str(out))
-    return str(out)
+        original_mats = list(obj.data.materials)
+        obj.data.materials.clear()
+        obj.data.materials.append(bake_mat)
+        try:
+            bpy.ops.object.select_all(action="DESELECT")
+            obj.select_set(True)
+            bpy.context.view_layer.objects.active = obj
+            bpy.context.scene.cycles.bake_type = bake_type
+            bpy.context.scene.cycles.bake_margin = 16
+            bpy.ops.object.bake(type=bake_type)
+            img.save_render(str(ASSETS_BAKED / f"{prefix}_{_safe_name(obj.name)}.png"))
+            written += 1
+        finally:
+            obj.data.materials.clear()
+            for mat in original_mats:
+                obj.data.materials.append(mat)
+            bpy.data.materials.remove(bake_mat, do_unlink=True)
+    return str(ASSETS_BAKED) if written else str(ASSETS_BAKED)
+
+
+def bake_ao(objects: list[bpy.types.Object] | None = None, width: int = 1024, height: int = 1024) -> str:
+    """Bake ambient occlusion per mesh. Returns the output directory."""
+    if objects is None:
+        objects = [o for o in bpy.data.objects if o.type == "MESH"]
+    return _bake_per_object(objects, "AO", "ao", width, height)
 
 
 def bake_lightmap(objects: list[bpy.types.Object] | None = None, width: int = 2048, height: int = 2048) -> str:
-    """Bake a combined direct+indirect lightmap.
+    """Bake a combined direct+indirect lightmap per mesh.
 
-    Returns the path to the written PNG.
+    Returns the output directory.
     """
-    _setup_bake_engine()
     if objects is None:
         objects = [o for o in bpy.data.objects if o.type == "MESH"]
-
-    img = _new_image("Bake_Lightmap", width, height)
-    ASSETS_BAKED.mkdir(parents=True, exist_ok=True)
-    out = ASSETS_BAKED / "lightmap.png"
-
-    for obj in objects:
-        if obj.type != "MESH":
-            continue
-        for slot in obj.material_slots:
-            mat = slot.material
-            if mat is None or not mat.use_nodes:
-                continue
-            nt = mat.node_tree
-            lm = nt.nodes.new("ShaderNodeTexImage")
-            lm.name = "BakeLightmap"
-            lm.image = img
-            nt.links.new(lm.outputs["Color"], bsdf_input(nt, "Emission"))
-
-    bpy.context.view_layer.objects.active = objects[0] if objects else None
-    bpy.context.scene.cycles.bake_type = "COMBINED"
-    bpy.context.scene.cycles.bake_margin = 16
-    bpy.ops.object.bake(type="COMBINED")
-    img.save_render(str(out))
-    return str(out)
+    return _bake_per_object(objects, "COMBINED", "lightmap", width, height)
 
 
 def bsdf_input(nt: bpy.types.NodeTree, socket: str) -> bpy.types.NodeSocket:

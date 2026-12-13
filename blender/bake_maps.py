@@ -5,9 +5,12 @@ Smart-UV projects every mesh, bakes:
   1. AO (2048) into one shared image
   2. Lightmap (2048): white-material override + COMBINED bake under
      sun + HDRI world, so it holds lighting only (no albedo)
-  3. Per-material DIFFUSE bakes of (albedo x AO x lightmap) at 1024,
-     which become the new base-color textures (glTF has no lightmap slot,
-     so shading is baked into diffuse for the web build)
+  3. Per-material DIFFUSE bakes of albedo at 1024, which become the new
+     base-color textures. The AO/lightmap images above are saved for
+     inspection only and are NOT multiplied in: one shared atlas baked by
+     every mesh overwrites itself (Smart UV islands overlap), which
+     produced near-black diffuse atlases. Web shading comes from scene
+     lights, HDRI environment and screen-space AO instead.
 Normal bake is intentionally skipped: after merge there is no separate
 high/low pair to bake from (bevel detail remains geometric in LOD0).
 
@@ -242,10 +245,12 @@ for mat in unique_mats:
     lm_tex2.image = lm_img
     mix1 = nodes.new("ShaderNodeMixRGB")
     mix1.blend_type = "MULTIPLY"
-    mix1.inputs["Fac"].default_value = 1.0
+    # Fac 0 = albedo pass-through. See module docstring: multiplying the
+    # shared AO/lightmap atlases here produced black diffuse textures.
+    mix1.inputs["Fac"].default_value = 0.0
     mix2 = nodes.new("ShaderNodeMixRGB")
     mix2.blend_type = "MULTIPLY"
-    mix2.inputs["Fac"].default_value = 1.0
+    mix2.inputs["Fac"].default_value = 0.0
     if src_socket is not None:
         links.new(src_socket, mix1.inputs["Color1"])
     else:
