@@ -454,7 +454,7 @@ function Exposure({ evening }: { evening: boolean }) {
   useEffect(() => {
     // Intentional: exposure is a renderer-level setting, not React state.
     // eslint-disable-next-line react-hooks/immutability
-    gl.toneMappingExposure = evening ? 1.0 : 1.05;
+    gl.toneMappingExposure = evening ? 1.08 : 1.14;
   }, [gl, evening]);
   return null;
 }
@@ -482,14 +482,15 @@ function Scene({
 
   return (
     <>
-      <fog attach="fog" args={[evening ? "#4c5a63" : "#b9c7cd", 220, 620]} />
-      <ambientLight intensity={evening ? 0.18 : 0.25} color={evening ? "#8fa3b8" : "#f4efe4"} />
-      <hemisphereLight args={[evening ? "#5a6b7d" : "#e6edf0", evening ? "#4a4238" : "#c4b8a1", evening ? 0.3 : 0.4]} />
+      {/* Keep atmospheric depth subtle so the architecture reads clearly (no haze washout). */}
+      <fog attach="fog" args={[evening ? "#3f4d57" : "#d6dde0", 420, 980]} />
+      <ambientLight intensity={evening ? 0.16 : 0.22} color={evening ? "#8fa3b8" : "#f4efe4"} />
+      <hemisphereLight args={[evening ? "#6b7c8f" : "#edf3f6", evening ? "#4a4238" : "#b9b09f", evening ? 0.28 : 0.38]} />
       <directionalLight
         ref={light}
         position={[18, 26, 16]}
-        intensity={evening ? 0.8 : 2.2}
-        color={evening ? "#ffb27a" : "#fff3dd"}
+        intensity={evening ? 0.9 : 2.35}
+        color={evening ? "#ffbe8a" : "#fff6e6"}
         castShadow={shadows}
         shadow-mapSize-width={shadows ? shadowRes : 512}
         shadow-mapSize-height={shadows ? shadowRes : 512}
@@ -541,9 +542,9 @@ function Scene({
       </GlbBoundary>
       <ContactShadows
         position={[0, 0.03, 1.2]}
-        opacity={evening ? 0.35 : 0.18}
+        opacity={evening ? 0.28 : 0.16}
         scale={46}
-        blur={3.2}
+        blur={2.6}
         far={7}
         resolution={tier === 0 ? 1024 : 512}
         color="#2e2a22"
@@ -551,8 +552,8 @@ function Scene({
 
       {tier < 3 && quality === "high" && (
         <EffectComposer multisampling={0}>
-          <N8AO aoRadius={1.1} aoSamples={12} denoiseSamples={4} denoiseRadius={10} intensity={0.55} distanceFalloff={1.2} />
-          <Bloom intensity={0.14} luminanceThreshold={0.95} luminanceSmoothing={0.25} mipmapBlur />
+          <N8AO aoRadius={1.0} aoSamples={10} denoiseSamples={4} denoiseRadius={10} intensity={0.38} distanceFalloff={1.2} />
+          <Bloom intensity={0.08} luminanceThreshold={0.92} luminanceSmoothing={0.25} mipmapBlur />
           <SMAA />
         </EffectComposer>
       )}

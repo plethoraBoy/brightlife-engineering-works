@@ -122,11 +122,11 @@ export function BuildingScene({
     // Intentional: environment is scene-level state, not React state.
     // eslint-disable-next-line react-hooks/immutability
     scene3d.environment = rt.texture;
-    scene3d.environmentIntensity = 1.05;
-    // Real photographic sky instead of a flat cream void.
+    scene3d.environmentIntensity = 1.1;
+    // Real photographic sky instead of a flat cream void. Keep it crisp (no heavy blur washout).
     scene3d.background = hdrTex;
-    scene3d.backgroundBlurriness = 0.85;
-    scene3d.backgroundIntensity = 0.75;
+    scene3d.backgroundBlurriness = 0.18;
+    scene3d.backgroundIntensity = 1.0;
     return () => {
       if (scene3d.environment === rt.texture) scene3d.environment = null;
       if (scene3d.background === hdrTex) scene3d.background = null;

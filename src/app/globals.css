@@ -1,18 +1,19 @@
 ﻿/* BrightLife Engineering Works — architectural light system */
 
 :root {
-  --paper: #f2efe8;
-  --paper-raised: #f8f6f1;
-  --paper-deep: #e8e3d8;
-  --ink: #1a1b18;
-  --ink-soft: #555549;
-  --ink-faint: #676556;
-  --line: rgba(26, 27, 24, 0.16);
-  --line-soft: rgba(26, 27, 24, 0.08);
-  --oxide: #a64e2e;
-  --oxide-deep: #7f3a21;
-  --moss: #29332c;
-  --moss-ink: #e9e5db;
+  /* Premium architectural stone palette */
+  --paper: #f4f1eb;
+  --paper-raised: #faf8f4;
+  --paper-deep: #ece8df;
+  --ink: #171816;
+  --ink-soft: #52544d;
+  --ink-faint: #6a6961;
+  --line: rgba(23, 24, 22, 0.14);
+  --line-soft: rgba(23, 24, 22, 0.07);
+  --oxide: #9a4a2d;
+  --oxide-deep: #743821;
+  --moss: #1f2a26;
+  --moss-ink: #ece8df;
 
   --font-display: var(--font-instrument-serif), "Times New Roman", serif;
   --font-sans: var(--font-instrument-sans), "Helvetica Neue", Arial, sans-serif;

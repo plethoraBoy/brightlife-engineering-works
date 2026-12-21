@@ -31,3 +31,11 @@ Inspected: `package.json` (Next.js), `src/three/BlenderBuilding.tsx` (GLTFLoader
 - D13 (user request): the hotel model was removed; the scripted building stays the hero. Realism pass: PCF soft shadows, SSAO+SMAA+Bloom+Vignette, anisotropic GLB textures, clearcoat/ior glazing, per-tree foliage tint, and three procedural street cars with clearcoat paint. Cars are generated geometry, not an external asset.
 - D14 (quality): the adaptive tier ignores the first 6 s of frame samples so GLB decode and shader-compile hitches do not pin the tier down; steady-state thresholds stay 20 ms down / 12 ms up.
 - D15 (Sculta): new geometry is authored with Sculta (sculta/car.sculta, exported to public/3d/car_sculta.glb) via `npx -y sculta-3d`; the Blender scripts stay because Sculta cannot bake AO/lightmaps or render photoreal stills, so it is the only path to regenerate the baked building. Sculta ships as CLI + WASM npm package + MCP server + agent skill.
+
+## 2026-03-12 — Architectural Ledger redesign pass (this session)
+
+- **Direction**: shifted from cream-heavy overlay presentation to a clearer "Architectural Ledger" editorial system (stone/ink/oxide), keeping Instrument Serif/Sans/Mono.
+- **3D clarity fixes**: reduced HDRI background blur (`0.85 -> 0.18`) and increased background intensity (`0.75 -> 1.0`); pushed fog further back; reduced bloom/AO intensity; slightly increased exposure for clearer architectural read.
+- **Hero overlays**: reduced cream gradient alpha so the building remains visible (addresses "excessive cream overlays / building obscured").
+- **Information architecture**: added real routes for `/about`, `/projects`, `/security`, `/network`, `/fire`, `/automation`, `/mep` and expanded sitemap/nav/footer.
+- **Honesty constraint**: no new Blender Cycles renders, no new PBR material downloads, and no screenshot QA run in this pass; documented in `docs/skills/SKILL-EXECUTION-MATRIX.md` and `docs/3d/MATERIAL-PROVENANCE.md`.

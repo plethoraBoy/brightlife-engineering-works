@@ -7,11 +7,10 @@ import { contact } from "@/lib/content";
 import "./SiteNav.css";
 
 const links = [
-  { label: "Index", href: "/" },
-  { label: "Electrical", href: "/electrical" },
-  { label: "Systems", href: "/services" },
-  { label: "Remit", href: "/#remit" },
-  { label: "Brief", href: "/#brief" },
+  { label: "Home", href: "/" },
+  { label: "About", href: "/about" },
+  { label: "Services", href: "/services" },
+  { label: "Projects", href: "/projects" },
   { label: "Contact", href: "/contact" },
 ];
 
