@@ -36,5 +36,8 @@
     "eslint-config-next": "^16.4.6",
     "playwright": "1.66.0",
     "typescript": "~5.7.2"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
   }
 }

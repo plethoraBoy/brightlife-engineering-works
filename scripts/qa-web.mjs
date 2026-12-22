@@ -98,7 +98,7 @@ async function runAxe(page, label) {
   return violations;
 }
 
-function attachErrorCollectors(page, label) {
+function attachErrorCollectors(page) {
   const errors = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(`console: ${message.text().slice(0, 240)}`);
@@ -126,7 +126,7 @@ try {
       });
       const page = await context.newPage();
       const label = `${route} @ ${viewport.name}`;
-      const errors = attachErrorCollectors(page, label);
+      const errors = attachErrorCollectors(page);
       const outDir = path.join(screenshotDir, routeSlug(route));
       await mkdir(outDir, { recursive: true });
 
@@ -204,9 +204,18 @@ try {
       viewport: { width: 1024, height: 700 },
       reducedMotion: "reduce",
     });
+    // This block verifies hero control STATE LOGIC. Under CI software WebGL the
+    // 3D loop can starve the main thread for minutes and time out even queued
+    // evaluations, so heavy 3D assets are blocked here. Canvas/3D loading is
+    // covered by the screenshot phase, which renders the real scene.
+    await context.route("**/*", (route) => {
+      const url = route.request().url();
+      if (/\.(glb|gltf|hdr|ktx2?|bin)(\?|$)/i.test(url)) return route.abort();
+      return route.continue();
+    });
     const page = await context.newPage();
     const label = "hero controls";
-    const errors = attachErrorCollectors(page, label);
+    const errors = attachErrorCollectors(page);
     try {
       await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 60_000 });
       // Wait for hydrated hero controls rather than a fixed sleep.
@@ -277,7 +286,12 @@ try {
     } catch (error) {
       failures.push([label, `threw: ${String(error).slice(0, 300)}`]);
     }
-    if (errors.length) failures.push([label, ...errors.slice(0, 6)]);
+    // The blocked 3D assets above intentionally produce fetch errors here;
+    // real console-error checks run for every route/viewport in the screenshot phase.
+    const relevantErrors = errors.filter(
+      (entry) => !/net::ERR_FAILED|Failed to fetch|Failed to load resource/.test(entry),
+    );
+    if (relevantErrors.length) failures.push([label, ...relevantErrors.slice(0, 6)]);
     await context.close();
   }
 
@@ -288,7 +302,7 @@ try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
     const label = "/contact form";
-    const errors = attachErrorCollectors(page, label);
+    const errors = attachErrorCollectors(page);
     try {
       await page.goto(`${baseUrl}/contact`, { waitUntil: "domcontentloaded", timeout: 60_000 });
       await page.waitForTimeout(1_200);
@@ -354,6 +368,8 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log("Web QA passed.");
+
+
 
 
 

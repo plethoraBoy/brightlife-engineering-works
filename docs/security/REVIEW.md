@@ -13,18 +13,20 @@ Date: 2026-03-12
 
 ## Findings
 
-### 1. Four high-severity advisories in the Firebase dependency chain (OPEN)
+### 1. Firebase/gRPC advisories (RESOLVED via targeted override)
 
-`npm audit --omit=dev` reports 4 high-severity issues, all propagating through
-`@grpc/grpc-js` inside `@firebase/firestore` / `firebase`:
+`npm audit --omit=dev` reported 4 high-severity issues propagating through
+`@grpc/grpc-js` inside `@firebase/firestore` / `firebase`. The vulnerable
+range is `@grpc/grpc-js <= 1.13.5` (installed was 1.9.16).
 
-- `@grpc/grpc-js`: auth-context and error-message disclosure advisories.
-- `@firebase/firestore`, `@firebase/firestore-compat`, `firebase`: depend on the above.
+**Fix applied:** an npm `overrides` entry pins `@grpc/grpc-js` to `^1.14.7`
+(latest 1.x, outside the vulnerable range) without a Firebase major upgrade.
+Re-verified after the change:
 
-**Recommendation:** upgrade Firebase to a fixed major version in a dedicated
-change (requires `npm audit fix --force`, i.e. a breaking upgrade) and re-run
-the contact-form QA. Not applied in this pass to avoid breaking the working
-form without re-verification.
+- `npm audit --omit=dev` → **0 vulnerabilities**.
+- `npm run lint`, `npx tsc --noEmit`, `npm run build` → pass.
+- `npm run qa:web` → **Web QA passed** (contact form validation + submitted
+  state still work; `docs/qa/qa-run-security-fix.log`).
 
 ### 2. Firebase web API key committed in `src/lib/firebase.ts` (LOW, by design public)
 
