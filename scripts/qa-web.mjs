@@ -286,7 +286,12 @@ try {
     } catch (error) {
       failures.push([label, `threw: ${String(error).slice(0, 300)}`]);
     }
-    if (errors.length) failures.push([label, ...errors.slice(0, 6)]);
+    // The blocked 3D assets above intentionally produce fetch errors here;
+    // real console-error checks run for every route/viewport in the screenshot phase.
+    const relevantErrors = errors.filter(
+      (entry) => !/net::ERR_FAILED|Failed to fetch|Failed to load resource/.test(entry),
+    );
+    if (relevantErrors.length) failures.push([label, ...relevantErrors.slice(0, 6)]);
     await context.close();
   }
 
