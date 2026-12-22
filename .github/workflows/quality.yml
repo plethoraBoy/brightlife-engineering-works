@@ -164,7 +164,12 @@ jobs:
           Get-ChildItem public/3d -Recurse -Filter *.glb | ForEach-Object {
             Write-Host "Validating $($_.FullName)..."
             $output = & npx -y @gltf-transform/cli@4.5.1 validate $_.FullName --format csv --ignore $ignore 2>&1
-            $issues = @($output | Where-Object { $_.Trim() -ne "" -and $_ -ne "code,message,severity,pointer" })
+            # Keep only real validator CSV rows (CODE,message,severity,pointer).
+            # npx/npm warnings and PowerShell error noise must not count as issues.
+            $issues = @($output | Where-Object {
+              $line = "$_".Trim()
+              $line -match '^[A-Z][A-Z0-9_]*,' -and $line -ne "code,message,severity,pointer"
+            })
             if ($issues.Count -gt 0) {
               $failed = $true
               $issues | ForEach-Object { Write-Host $_ }

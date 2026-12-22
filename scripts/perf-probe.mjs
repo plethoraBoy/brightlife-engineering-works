@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Frame-time probe for the 3D hero.
  *
  * Reads document.body.dataset.frameMs / tier / firstFrameMs written by the
@@ -12,7 +12,7 @@
  */
 import { chromium } from "playwright";
 
-const baseUrl = (process.env.QA_BASE_URL ?? "http://localhost:5173").replace(/\/$/, "");
+const baseUrl = (process.env.QA_BASE_URL ?? "http://127.0.0.1:5173").replace(/\/$/, "");
 const viewports = [
   { name: "1440x900", width: 1440, height: 900 },
   { name: "390x844", width: 390, height: 844 },
@@ -74,3 +74,4 @@ for (const vp of viewports) {
 
 await browser.close();
 console.log(JSON.stringify(results, null, 2));
+

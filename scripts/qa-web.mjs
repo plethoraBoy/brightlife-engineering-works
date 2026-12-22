@@ -7,7 +7,7 @@
  * - Exercises the 3D hero controls and the contact form.
  *
  * Usage: start the app (`npm run dev` or `npm start`), then `npm run qa:web`.
- * Env: QA_BASE_URL (default http://localhost:5173), QA_SCREENSHOT_DIR,
+ * Env: QA_BASE_URL (default http://127.0.0.1:5173), QA_SCREENSHOT_DIR,
  *      PLAYWRIGHT_CHANNEL.
  */
 import { mkdir, readFile } from "node:fs/promises";
@@ -15,7 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const baseUrl = (process.env.QA_BASE_URL ?? "http://localhost:5173").replace(/\/$/, "");
+const baseUrl = (process.env.QA_BASE_URL ?? "http://127.0.0.1:5173").replace(/\/$/, "");
 const screenshotDir = process.env.QA_SCREENSHOT_DIR
   ? path.resolve(process.env.QA_SCREENSHOT_DIR)
   : path.join(root, "docs", "qa", "screenshots");
@@ -348,6 +348,8 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log("Web QA passed.");
+
+
 
 
 
