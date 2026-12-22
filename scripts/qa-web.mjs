@@ -204,6 +204,15 @@ try {
       viewport: { width: 1024, height: 700 },
       reducedMotion: "reduce",
     });
+    // This block verifies hero control STATE LOGIC. Under CI software WebGL the
+    // 3D loop can starve the main thread for minutes and time out even queued
+    // evaluations, so heavy 3D assets are blocked here. Canvas/3D loading is
+    // covered by the screenshot phase, which renders the real scene.
+    await context.route("**/*", (route) => {
+      const url = route.request().url();
+      if (/\.(glb|gltf|hdr|ktx2?|bin)(\?|$)/i.test(url)) return route.abort();
+      return route.continue();
+    });
     const page = await context.newPage();
     const label = "hero controls";
     const errors = attachErrorCollectors(page);
@@ -354,6 +363,7 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log("Web QA passed.");
+
 
 
 
