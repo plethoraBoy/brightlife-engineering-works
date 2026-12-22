@@ -18,7 +18,12 @@ const viewports = [
   { name: "390x844", width: 390, height: 844 },
 ];
 
-const browser = await chromium.launch({ headless: true });
+// HEADED=1 uses a real GPU-backed browser window instead of headless software WebGL.
+const headed = process.env.HEADED === "1";
+const browser = await chromium.launch({
+  headless: !headed,
+  args: headed ? ["--use-angle=d3d11", "--enable-gpu"] : [],
+});
 const results = { baseUrl, renderer: null, viewports: {} };
 
 for (const vp of viewports) {
@@ -61,8 +66,19 @@ for (const vp of viewports) {
       return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
     });
   }
+  // Sample the scene probe over time so adaptive-tier changes are visible.
+  const series = [];
+  for (let i = 0; i < 6; i++) {
+    await page.waitForTimeout(2000);
+    series.push(await page.evaluate(() => ({
+      t: Math.round(performance.now()),
+      frameMs: document.body.dataset.frameMs ?? null,
+      tier: document.body.dataset.tier ?? null,
+    })));
+  }
   results.viewports[vp.name] = {
     ...data,
+    series,
     wallClockToProbeMs: Date.now() - started,
     fpsFromFrameMs: data.frameMs ? Math.round(1000 / Number(data.frameMs)) : null,
     measuredRafFps: Math.round((raf.frames / raf.seconds) * 10) / 10,
@@ -74,4 +90,6 @@ for (const vp of viewports) {
 
 await browser.close();
 console.log(JSON.stringify(results, null, 2));
+
+
 
