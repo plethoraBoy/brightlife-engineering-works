@@ -3,11 +3,11 @@ import { contact, social } from "@/lib/content";
 import "./SiteFooter.css";
 
 const nav = [
-  { label: "Index", href: "/" },
+  { label: "Home", href: "/" },
+  { label: "About", href: "/about" },
+  { label: "Services", href: "/services" },
   { label: "Electrical", href: "/electrical" },
-  { label: "Systems", href: "/services" },
-  { label: "Remit", href: "/#remit" },
-  { label: "Brief", href: "/#brief" },
+  { label: "Projects", href: "/projects" },
   { label: "Contact", href: "/contact" },
 ];
 

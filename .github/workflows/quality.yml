@@ -48,44 +48,40 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install chromium
 
-      - name: Start dev server
+      - name: Run web QA (production server in the same step)
         shell: powershell
         run: |
-          $env:PORT = "5173"
-          $server = Start-Process -FilePath "npm.cmd" -ArgumentList "run","dev" -PassThru -WindowStyle Hidden -RedirectStandardOutput "qa-dev.out.log" -RedirectStandardError "qa-dev.err.log"
-          $server.Id | Out-File -FilePath "qa-server.pid" -Encoding ascii
-          $ready = $false
-          for ($i = 0; $i -lt 60; $i++) {
-            Start-Sleep -Seconds 2
-            try {
-              $response = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:5173/" -TimeoutSec 5
-              if ($response.StatusCode -ge 200 -and $response.StatusCode -lt 500) { $ready = $true; break }
-            } catch {}
+          $ErrorActionPreference = "Continue"
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $server = Start-Process -FilePath "npm.cmd" -ArgumentList "run","start" -PassThru -WindowStyle Hidden -RedirectStandardOutput "qa-dev.out.log" -RedirectStandardError "qa-dev.err.log"
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep -Seconds 2
+              try {
+                $response = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:5173/" -TimeoutSec 5
+                if ($response.StatusCode -ge 200 -and $response.StatusCode -lt 500) { $ready = $true; break }
+              } catch {}
+            }
+            if (-not $ready) {
+              Get-Content "qa-dev.out.log" -ErrorAction SilentlyContinue
+              Get-Content "qa-dev.err.log" -ErrorAction SilentlyContinue
+              exit 1
+            }
+            npm run qa:web
+            $code = $LASTEXITCODE
+          } finally {
+            taskkill /PID $server.Id /T /F 2>$null
           }
-          if (-not $ready) {
-            Get-Content "qa-dev.out.log" -ErrorAction SilentlyContinue
-            Get-Content "qa-dev.err.log" -ErrorAction SilentlyContinue
-            exit 1
-          }
-
-      - name: Run web QA
-        run: npm run qa:web
-
-      - name: Stop dev server
-        if: always()
-        shell: powershell
-        run: |
-          if (Test-Path "qa-server.pid") {
-            $pidToStop = Get-Content "qa-server.pid"
-            if ($pidToStop) { taskkill /PID $pidToStop /T /F 2>$null }
-          }
+          exit $code
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ci-screenshots
-          path: docs/screenshots/qa-*.png
+          path: docs/qa/screenshots
 
   lighthouse:
     needs: lint-and-build
@@ -105,35 +101,31 @@ jobs:
       - name: Production build
         run: npm run build
 
-      - name: Start production server
+      - name: Run Lighthouse (server started in the same step)
         shell: powershell
         run: |
           $server = Start-Process -FilePath "npm.cmd" -ArgumentList "run","start" -PassThru -WindowStyle Hidden -RedirectStandardOutput "lh-dev.out.log" -RedirectStandardError "lh-dev.err.log"
-          $server.Id | Out-File -FilePath "lh-server.pid" -Encoding ascii
-          $ready = $false
-          for ($i = 0; $i -lt 60; $i++) {
-            Start-Sleep -Seconds 2
-            try {
-              $response = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:5173/" -TimeoutSec 5
-              if ($response.StatusCode -ge 200 -and $response.StatusCode -lt 500) { $ready = $true; break }
-            } catch {}
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep -Seconds 2
+              try {
+                $response = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:5173/" -TimeoutSec 5
+                if ($response.StatusCode -ge 200 -and $response.StatusCode -lt 500) { $ready = $true; break }
+              } catch {}
+            }
+            if (-not $ready) {
+              Get-Content "lh-dev.out.log" -ErrorAction SilentlyContinue
+              Get-Content "lh-dev.err.log" -ErrorAction SilentlyContinue
+              exit 1
+            }
+            npx -y lighthouse http://127.0.0.1:5173 --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=lighthouse-ci.json --quiet
+            node -e "const j=require('./lighthouse-ci.json'); const s=k=>Math.round((j.categories[k]?.score||0)*100); const scores={performance:s('performance'),accessibility:s('accessibility'),bestPractices:s('best-practices'),seo:s('seo')}; console.log(JSON.stringify(scores)); const ok=scores.accessibility>=95&&scores.bestPractices>=90&&scores.seo>=95&&scores.performance>=40; process.exit(ok?0:1);"
+            $code = $LASTEXITCODE
+          } finally {
+            taskkill /PID $server.Id /T /F 2>$null
           }
-          if (-not $ready) { exit 1 }
-
-      - name: Run Lighthouse
-        shell: powershell
-        run: |
-          npx -y lighthouse http://127.0.0.1:5173 --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=lighthouse-ci.json --quiet
-          node -e "const j=require('./lighthouse-ci.json'); const s=k=>Math.round((j.categories[k]?.score||0)*100); const scores={performance:s('performance'),accessibility:s('accessibility'),bestPractices:s('best-practices'),seo:s('seo')}; console.log(JSON.stringify(scores)); const ok=scores.accessibility>=95&&scores.bestPractices>=90&&scores.seo>=95&&scores.performance>=40; process.exit(ok?0:1);"
-
-      - name: Stop server
-        if: always()
-        shell: powershell
-        run: |
-          if (Test-Path "lh-server.pid") {
-            $pidToStop = Get-Content "lh-server.pid"
-            if ($pidToStop) { taskkill /PID $pidToStop /T /F 2>$null }
-          }
+          exit $code
 
       - name: Upload Lighthouse report
         uses: actions/upload-artifact@v4
@@ -159,12 +151,18 @@ jobs:
       - name: Validate GLBs with official Khronos validator
         shell: powershell
         run: |
+          $ErrorActionPreference = "Continue"
           $failed = $false
           $ignore = "IMAGE_UNRECOGNIZED_FORMAT,VALUE_NOT_IN_LIST,UNSUPPORTED_EXTENSION,UNUSED_OBJECT,MESH_PRIMITIVE_GENERATED_TANGENT_SPACE"
           Get-ChildItem public/3d -Recurse -Filter *.glb | ForEach-Object {
             Write-Host "Validating $($_.FullName)..."
             $output = & npx -y @gltf-transform/cli@4.5.1 validate $_.FullName --format csv --ignore $ignore 2>&1
-            $issues = @($output | Where-Object { $_.Trim() -ne "" -and $_ -ne "code,message,severity,pointer" })
+            # Keep only real validator CSV rows (CODE,message,severity,pointer).
+            # npx/npm warnings and PowerShell error noise must not count as issues.
+            $issues = @($output | Where-Object {
+              $line = "$_".Trim()
+              $line -match '^[A-Z][A-Z0-9_]*,' -and $line -ne "code,message,severity,pointer"
+            })
             if ($issues.Count -gt 0) {
               $failed = $true
               $issues | ForEach-Object { Write-Host $_ }

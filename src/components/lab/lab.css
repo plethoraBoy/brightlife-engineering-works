@@ -497,7 +497,11 @@
 }
 
 .lab__close .label {
-  color: rgba(233, 229, 219, 0.6);
+  color: rgba(233, 229, 219, 0.8);
+}
+
+.lab__close .label__index {
+  color: #e2a686;
 }
 
 .lab__close-title {

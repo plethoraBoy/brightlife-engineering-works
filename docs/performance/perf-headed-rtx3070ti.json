@@ -1,0 +1,92 @@
+﻿{
+  "baseUrl": "http://127.0.0.1:5173",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Ti (0x00002482) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "viewports": {
+    "1440x900": {
+      "frameMs": "27.8",
+      "tier": "0",
+      "firstFrameMs": "4841",
+      "canvas": true,
+      "series": [
+        {
+          "t": 11897,
+          "frameMs": "9.2",
+          "tier": "0"
+        },
+        {
+          "t": 13911,
+          "frameMs": "9.5",
+          "tier": "0"
+        },
+        {
+          "t": 15916,
+          "frameMs": "11.3",
+          "tier": "0"
+        },
+        {
+          "t": 17936,
+          "frameMs": "8.6",
+          "tier": "0"
+        },
+        {
+          "t": 19960,
+          "frameMs": "8.8",
+          "tier": "0"
+        },
+        {
+          "t": 21987,
+          "frameMs": "8.5",
+          "tier": "0"
+        }
+      ],
+      "wallClockToProbeMs": 21994,
+      "fpsFromFrameMs": 36,
+      "measuredRafFps": 109.2,
+      "rafFrames": 546,
+      "rafSeconds": 5
+    },
+    "390x844": {
+      "frameMs": "17.8",
+      "tier": "5",
+      "firstFrameMs": "3123",
+      "canvas": true,
+      "series": [
+        {
+          "t": 10221,
+          "frameMs": "6.9",
+          "tier": "5"
+        },
+        {
+          "t": 12232,
+          "frameMs": "6.9",
+          "tier": "4"
+        },
+        {
+          "t": 14238,
+          "frameMs": "6.9",
+          "tier": "4"
+        },
+        {
+          "t": 16240,
+          "frameMs": "6.9",
+          "tier": "4"
+        },
+        {
+          "t": 18245,
+          "frameMs": "6.9",
+          "tier": "3"
+        },
+        {
+          "t": 20252,
+          "frameMs": "6.9",
+          "tier": "3"
+        }
+      ],
+      "wallClockToProbeMs": 20258,
+      "fpsFromFrameMs": 56,
+      "measuredRafFps": 144,
+      "rafFrames": 721,
+      "rafSeconds": 5
+    }
+  }
+}
