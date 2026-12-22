@@ -48,11 +48,13 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install chromium
 
-      - name: Run web QA (server started in the same step)
+      - name: Run web QA (production server in the same step)
         shell: powershell
         run: |
-          $env:PORT = "5173"
-          $server = Start-Process -FilePath "npm.cmd" -ArgumentList "run","dev" -PassThru -WindowStyle Hidden -RedirectStandardOutput "qa-dev.out.log" -RedirectStandardError "qa-dev.err.log"
+          $ErrorActionPreference = "Continue"
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $server = Start-Process -FilePath "npm.cmd" -ArgumentList "run","start" -PassThru -WindowStyle Hidden -RedirectStandardOutput "qa-dev.out.log" -RedirectStandardError "qa-dev.err.log"
           try {
             $ready = $false
             for ($i = 0; $i -lt 60; $i++) {
@@ -149,6 +151,7 @@ jobs:
       - name: Validate GLBs with official Khronos validator
         shell: powershell
         run: |
+          $ErrorActionPreference = "Continue"
           $failed = $false
           $ignore = "IMAGE_UNRECOGNIZED_FORMAT,VALUE_NOT_IN_LIST,UNSUPPORTED_EXTENSION,UNUSED_OBJECT,MESH_PRIMITIVE_GENERATED_TANGENT_SPACE"
           Get-ChildItem public/3d -Recurse -Filter *.glb | ForEach-Object {
