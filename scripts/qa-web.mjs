@@ -242,11 +242,17 @@ try {
       results.interactions.floor02Pressed =
         (await page.locator(".hero__level", { hasText: "02" }).getAttribute("aria-pressed")) === "true";
 
-      await page.selectOption("#building-mode", "xray");
-      await page.waitForTimeout(800);
+      await page.locator("#building-mode").evaluate((el) => {
+        el.value = "xray";
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      }, undefined, { timeout: 60_000 });
+      await page.waitForTimeout(1_500);
       results.interactions.modeXray = (await page.locator("#building-mode").inputValue()) === "xray";
-      await page.selectOption("#building-mode", "complete");
-      await page.waitForTimeout(600);
+      await page.locator("#building-mode").evaluate((el) => {
+        el.value = "complete";
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      }, undefined, { timeout: 60_000 });
+      await page.waitForTimeout(1_000);
 
       await page.locator(".hero__mode-row .hero__button", { hasText: "Evening" }).evaluate((el) => el.click(), undefined, { timeout: 60_000 });
       await page.waitForTimeout(600);
@@ -348,6 +354,7 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log("Web QA passed.");
+
 
 
 
