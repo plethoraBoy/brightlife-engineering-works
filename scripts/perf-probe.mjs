@@ -36,6 +36,23 @@ for (const vp of viewports) {
     firstFrameMs: document.body.dataset.firstFrameMs ?? null,
     canvas: Boolean(document.querySelector(".stage__canvas canvas")),
   }));
+  // Fallback measurement: count real rAF frames delivered over 5 seconds.
+  const raf = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let frames = 0;
+        const start = performance.now();
+        const tick = () => {
+          frames += 1;
+          if (performance.now() - start >= 5000) {
+            resolve({ frames, seconds: (performance.now() - start) / 1000 });
+          } else {
+            requestAnimationFrame(tick);
+          }
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
   if (!results.renderer) {
     results.renderer = await page.evaluate(() => {
       const gl = document.querySelector("canvas")?.getContext("webgl2");
@@ -48,6 +65,9 @@ for (const vp of viewports) {
     ...data,
     wallClockToProbeMs: Date.now() - started,
     fpsFromFrameMs: data.frameMs ? Math.round(1000 / Number(data.frameMs)) : null,
+    measuredRafFps: Math.round((raf.frames / raf.seconds) * 10) / 10,
+    rafFrames: raf.frames,
+    rafSeconds: Math.round(raf.seconds * 10) / 10,
   };
   await context.close();
 }

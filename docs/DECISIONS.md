@@ -39,3 +39,12 @@ Inspected: `package.json` (Next.js), `src/three/BlenderBuilding.tsx` (GLTFLoader
 - **Hero overlays**: reduced cream gradient alpha so the building remains visible (addresses "excessive cream overlays / building obscured").
 - **Information architecture**: added real routes for `/about`, `/projects`, `/security`, `/network`, `/fire`, `/automation`, `/mep` and expanded sitemap/nav/footer.
 - **Honesty constraint**: no new Blender Cycles renders, no new PBR material downloads, and no screenshot QA run in this pass; documented in `docs/skills/SKILL-EXECUTION-MATRIX.md` and `docs/3d/MATERIAL-PROVENANCE.md`.
+
+## 2026-03-12 (second pass) - Blender production, real textures and full browser QA
+
+- **Blender/Cycles executed**: 10 reference renders at 1920x1080/96 samples on the RTX 3070 Ti via OptiX, with OIDN denoising. Verified GPU device selection from the render manifest.
+- **Textures restored**: 13 external Poly Haven CC0 maps relinked from a stable project path; the two missing leaf textures regenerated procedurally (documented as project-authored). Saved to `blender/production/source-v2.blend`; `blender/source.blend` untouched.
+- **Render corrections**: vegetation hidden for system inspection shots; evening preset now dims the HDRI so dusk lighting reads.
+- **Browser QA**: `npm run qa:web` fully reworked and passing - 66 screenshots across 11 routes x 6 viewports, axe clean on every route, hero controls verified, contact form verified, all internal links 200.
+- **Fix rationale**: contrast tokens were corrected for dark sections; new pages now import shared CSS and use `page-band--ink`; QA screenshot failures were traced to shared-browser degradation (fixed with per-viewport browsers + home rendered last) rather than page bugs.
+- **Honest limit**: headless Chromium uses SwiftShader software WebGL, so browser FPS numbers are a software floor, not RTX performance. Real GPU browser measurement remains open.
