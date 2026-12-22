@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
 import { contact, principles, process, serviceAreas, systems } from "@/lib/content";
+import "@/app/page.css";
 
 
 export const metadata: Metadata = {
@@ -96,7 +97,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="page-band">
+      <section className="page-band page-band--ink home-coverage">
         <div className="wrap home-coverage__grid">
           <Reveal>
             <p className="label"><span className="label__index">04</span><span className="label__line" aria-hidden="true" />Coverage</p>
@@ -120,4 +121,5 @@ export default function AboutPage() {
     </main>
   );
 }
+
 

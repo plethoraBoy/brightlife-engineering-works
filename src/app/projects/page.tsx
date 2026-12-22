@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
 import { systems, serviceCatalogue, contact } from "@/lib/content";
+import "@/app/page.css";
 
 
 export const metadata: Metadata = {
@@ -47,6 +48,7 @@ export default function ProjectsPage() {
             <p className="label"><span className="label__index">01</span><span className="label__line" aria-hidden="true" />Delivery scope</p>
             <p className="mono muted">Six integrated disciplines</p>
           </div>
+          <h2 className="sr-only">Delivery scope by discipline</h2>
           <ol className="home-disciplines">
             {systems.map((system, index) => (
               <Reveal key={system.id} delay={index * 50} as="li">
@@ -70,6 +72,7 @@ export default function ProjectsPage() {
             <p className="label"><span className="label__index">02</span><span className="label__line" aria-hidden="true" />Service catalogue</p>
             <p className="mono muted">Confirmed scope on enquiry</p>
           </div>
+          <h2 className="sr-only">Service catalogue</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "1px", background: "var(--line)", border: "1px solid var(--line)" }}>
             {serviceCatalogue.map((item) => (
               <Reveal key={item.index} className="" >
@@ -85,7 +88,7 @@ export default function ProjectsPage() {
         </div>
       </section>
 
-      <section className="page-band">
+      <section className="page-band page-band--ink home-coverage">
         <div className="wrap home-coverage__grid">
           <Reveal>
             <p className="label"><span className="label__index">03</span><span className="label__line" aria-hidden="true" />Start a project</p>
@@ -105,4 +108,5 @@ export default function ProjectsPage() {
     </main>
   );
 }
+
 

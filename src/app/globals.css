@@ -340,6 +340,14 @@ ol {
   color: rgba(233, 229, 219, 0.7);
 }
 
+.page-band--ink .muted {
+  color: rgba(233, 229, 219, 0.75);
+}
+
+.page-band--ink .label__index {
+  color: #e2a686;
+}
+
 .page-band--ink .label__line {
   background: rgba(233, 229, 219, 0.24);
 }

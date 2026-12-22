@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
 import { contact, type SystemDef } from "@/lib/content";
+import "@/app/page.css";
 
 export function buildDisciplineMetadata(system: SystemDef): Metadata {
   return {
@@ -70,7 +71,7 @@ export default function ServiceDisciplinePage({ system }: { system: SystemDef })
         </div>
       </section>
 
-      <section className="page-band">
+      <section className="page-band page-band--ink home-coverage">
         <div className="wrap home-coverage__grid">
           <Reveal>
             <p className="label"><span className="label__index">C</span><span className="label__line" aria-hidden="true" />Plan this system</p>
@@ -91,3 +92,4 @@ export default function ServiceDisciplinePage({ system }: { system: SystemDef })
     </main>
   );
 }
+
