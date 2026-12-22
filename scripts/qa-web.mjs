@@ -98,7 +98,7 @@ async function runAxe(page, label) {
   return violations;
 }
 
-function attachErrorCollectors(page, label) {
+function attachErrorCollectors(page) {
   const errors = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(`console: ${message.text().slice(0, 240)}`);
@@ -126,7 +126,7 @@ try {
       });
       const page = await context.newPage();
       const label = `${route} @ ${viewport.name}`;
-      const errors = attachErrorCollectors(page, label);
+      const errors = attachErrorCollectors(page);
       const outDir = path.join(screenshotDir, routeSlug(route));
       await mkdir(outDir, { recursive: true });
 
@@ -206,7 +206,7 @@ try {
     });
     const page = await context.newPage();
     const label = "hero controls";
-    const errors = attachErrorCollectors(page, label);
+    const errors = attachErrorCollectors(page);
     try {
       await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 60_000 });
       // Wait for hydrated hero controls rather than a fixed sleep.
@@ -288,7 +288,7 @@ try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
     const label = "/contact form";
-    const errors = attachErrorCollectors(page, label);
+    const errors = attachErrorCollectors(page);
     try {
       await page.goto(`${baseUrl}/contact`, { waitUntil: "domcontentloaded", timeout: 60_000 });
       await page.waitForTimeout(1_200);
@@ -354,6 +354,7 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log("Web QA passed.");
+
 
 
 
